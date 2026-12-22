@@ -18,10 +18,12 @@
             muted: '#5A626A',
             hairline: '#DDD4C5',
             kraft: '#C8A986',
+            // Réservé exclusivement au bloc exposition LENS 2026
             lensBlue: '#0F2B48',
             lensYellow: '#F5C518',
+            // Palette du site dédié Shared Souvenirs Shelf
             globeSea: '#CFE6F7',
-            globeRelief: '#E7F3FC',
+            globeRelief: '#E9F4FC',
             nodeOrigin: '#D93829',
             arcYellow: '#E8B923',
             nodeLatest: '#27A67A',
@@ -66,38 +68,33 @@
       border-radius: 16px;
       box-shadow: 0 2px 0 1px rgba(30, 36, 43, 0.14), 0 12px 24px -8px rgba(30, 36, 43, 0.16);
     }
-    .passport-perspective {
-      perspective: 1200px;
+    /* Rotation prograde réelle de la Terre : Ouest -> Est (de la gauche vers la droite sur la face visible) */
+    @keyframes earthPrograde {
+      from { transform: translateX(-280px); }
+      to { transform: translateX(0px); }
     }
-    .passport-card {
-      transform-style: preserve-3d;
-      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    .earth-band {
+      animation: earthPrograde 30s linear infinite;
     }
-    .passport-card.flipped {
-      transform: rotateY(180deg);
-    }
-    .passport-face {
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-    }
-    .passport-back {
-      transform: rotateY(180deg);
-    }
-    @keyframes globeSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .globe-spin {
-      transform-origin: 130px 130px;
-      animation: globeSpin 56s linear infinite;
-    }
-    .globe-spin.paused {
+    .earth-band.paused {
       animation-play-state: paused;
+    }
+    /* Effet de page qui se tourne dans le passeport portrait */
+    .passport-page-anim {
+      animation: pageTurnIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: left center;
+    }
+    @keyframes pageTurnIn {
+      from { opacity: 0; transform: perspective(900px) rotateY(-12deg) translateX(10px); }
+      to { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0); }
     }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
 
+  <!-- =====================================================================
+       NAVIGATION PRINCIPALE
+       ===================================================================== -->
   <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b border-hairline">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
       <button onclick="navigate('home')" class="text-left group flex items-baseline gap-2.5 min-w-0">
@@ -130,7 +127,9 @@
 
   <main class="flex-1">
 
-    <!-- SOMMAIRE -->
+    <!-- ===================================================================
+         SOMMAIRE (ACCUEIL) — Sans bandeau d'import local
+         =================================================================== -->
     <section id="view-home" class="view-panel active">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 space-y-16">
 
@@ -159,7 +158,7 @@
             <div class="pt-2 border-t border-hairline flex flex-wrap gap-1.5 font-mono text-[10px] text-muted">
               <span class="px-2 py-0.5 rounded bg-paper border border-hairline">Waalbandijk 14H</span>
               <span class="px-2 py-0.5 rounded bg-paper border border-hairline">FR / EN</span>
-              <span class="px-2 py-0.5 rounded bg-paper border border-hairline">NL Logboeken</span>
+              <span class="px-2 py-0.5 rounded bg-paper border border-hairline">NL Logboek</span>
             </div>
           </aside>
         </div>
@@ -179,7 +178,7 @@
                 </div>
                 <h3 class="font-serif text-2xl font-bold text-ink group-hover:underline">WereldKit — Cyanotype Edition</h3>
                 <p class="text-sm text-muted leading-relaxed" data-i18n="toc_kit_p">
-                  Une mallette créative à emprunter, expérimenter chez soi et rapporter. Née de la biennale photo <strong>LENS 2026</strong> et prolongée par des carnets collectifs (<em>Logboeken</em>).
+                  Une mallette créative à emprunter, expérimenter chez soi et rapporter. Née de la biennale photo <strong>LENS 2026</strong> et prolongée par des journaux de bord collectifs (<em>Logboek</em>).
                 </p>
               </div>
               <div class="mt-8 pt-4 border-t border-hairline flex items-center justify-between font-mono text-xs text-ink font-bold">
@@ -240,21 +239,12 @@
             </div>
           </div>
         </div>
-
-        <div class="bg-paper border border-dashed border-kraft rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="text-xs text-muted space-y-1">
-            <p class="font-mono uppercase tracking-wider text-ink font-bold" data-i18n="upload_bar_t">Aperçu local de vos fichiers originaux</p>
-            <p data-i18n="upload_bar_p">Chaque croquis et photo ci-dessous est relié à son nom exact. Vous pouvez aussi charger vos images depuis votre ordinateur pour les prévisualiser instantanément dans le site.</p>
-          </div>
-          <label class="cursor-pointer inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-ink text-xs font-mono font-bold text-ink hover:bg-ink hover:text-white transition shrink-0">
-            <span data-i18n="upload_btn">+ Importer mes images</span>
-            <input type="file" accept="image/*" multiple class="hidden" onchange="handleBulkUpload(event)">
-          </label>
-        </div>
       </div>
     </section>
 
-    <!-- PARCOURS 01 : WERELDKIT -->
+    <!-- ===================================================================
+         PARCOURS 01 : WERELDKIT (CYANOTYPE EDITION)
+         =================================================================== -->
     <section id="view-kit" class="view-panel">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
 
@@ -267,6 +257,7 @@
           </p>
         </div>
 
+        <!-- BLOC LENS 2026 (seul bloc utilisant le bleu et le jaune) -->
         <div class="bg-lensBlue text-white rounded-2xl p-6 sm:p-10 border-2 border-lensYellow shadow-md space-y-8">
           <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 border-b border-white/15 pb-6">
             <div class="space-y-2 max-w-3xl">
@@ -295,12 +286,11 @@
           </div>
         </div>
 
+        <!-- Reflecting Room -->
         <div class="space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <span class="font-mono text-xs uppercase tracking-widest text-muted" data-i18n="room_kicker">Scénographie de sortie</span>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="room_h">La Reflecting Room — Croquis originaux &amp; lecture de flux</h2>
-            </div>
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-muted" data-i18n="room_kicker">Scénographie de sortie</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="room_h">La Reflecting Room — Croquis originaux &amp; lecture de flux</h2>
           </div>
 
           <div class="grid lg:grid-cols-12 gap-6 items-stretch">
@@ -325,7 +315,7 @@
                   <rect x="172" y="114" width="120" height="82" rx="6" fill="#1E242B"/>
                   <text x="232" y="145" text-anchor="middle" font-size="10" font-family="monospace" font-weight="bold" fill="#F7F5F0">WERELDKIT</text>
                   <text x="232" y="163" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#DDD4C5">Borrow · Create · Return</text>
-                  <text x="232" y="178" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#C8A986">Logboeken &amp; lampes UV</text>
+                  <text x="232" y="178" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#C8A986">Logboek &amp; lampes UV</text>
                   <path d="M104,56 L122,56" stroke="#1E242B" stroke-width="1.4"/>
                   <path d="M207,92 L207,104 L91,104 L91,114" fill="none" stroke="#1E242B" stroke-width="1.2"/>
                   <path d="M154,155 L172,155" stroke="#1E242B" stroke-width="1.4"/>
@@ -338,6 +328,7 @@
           </div>
         </div>
 
+        <!-- Anatomie de la boîte kraft -->
         <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
           <div class="grid lg:grid-cols-12 gap-8 items-center">
             <div class="lg:col-span-5 space-y-3">
@@ -363,18 +354,20 @@
           </div>
         </div>
 
+        <!-- SECTION LOGBOEK MIS A JOUR -->
         <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
           <div class="space-y-1.5">
             <span class="font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="log_kicker">Archive matérielle participative</span>
-            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="log_h">Les Logboeken — Séquence sticker (fond noir détouré)</h2>
-            <p class="text-sm text-muted max-w-3xl" data-i18n="log_sub">
-              Ordre strictement respecté : <strong>Logboek</strong> → <strong>Logboek 2</strong> → <strong>Logboek 3</strong> → <strong>Logboek 4</strong>. Chaque extrait conserve le néerlandais original suivi de sa traduction FR/EN.
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="log_h">Les Logboek - Journal de bord</h2>
+            <p class="text-sm text-muted max-w-3xl leading-relaxed" data-i18n="log_sub">
+              Aperçu de la construction des journaux de bord des mallettes WereldKit.
             </p>
           </div>
           <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5" id="logbook-slots"></div>
           <div class="grid md:grid-cols-2 gap-4 pt-4 border-t border-hairline" id="logbook-quotes"></div>
         </div>
 
+        <!-- Évolution & retour terrain WereldKit -->
         <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
           <div>
             <span class="font-mono text-xs uppercase tracking-widest text-muted block mb-1" data-i18n="kit_iter_kicker">Évolution de la pensée &amp; retour terrain</span>
@@ -409,7 +402,9 @@
       </div>
     </section>
 
-    <!-- PARCOURS 02 : SHARED SOUVENIRS SHELF -->
+    <!-- ===================================================================
+         PARCOURS 02 : SHARED SOUVENIRS SHELF
+         =================================================================== -->
     <section id="view-shelf" class="view-panel">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
 
@@ -422,6 +417,7 @@
           </p>
         </div>
 
+        <!-- V1 -> V2 + Schéma 2 zones -->
         <div class="grid lg:grid-cols-12 gap-6">
           <div class="lg:col-span-7 bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
             <h2 class="font-serif text-2xl font-bold text-ink" data-i18n="v1v2_h">De la V1 (passeport &amp; bornes) à la V2 (deux zones sobres)</h2>
@@ -451,6 +447,7 @@
           </div>
         </div>
 
+        <!-- Croquis d'origine -->
         <div class="space-y-5">
           <div>
             <span class="font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="sss_sk_kicker">Carnets d'origine</span>
@@ -459,6 +456,7 @@
           <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5" id="sss-slots"></div>
         </div>
 
+        <!-- 3 contextes réels -->
         <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
           <div>
             <h2 class="font-serif text-2xl font-bold text-ink" data-i18n="ctx_h">3 contextes réels au WereldLab</h2>
@@ -472,107 +470,194 @@
           <div id="context-panel" class="bg-paper border border-hairline rounded-xl p-6"></div>
         </div>
 
-        <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-hairline pb-5">
+        <!-- ===============================================================
+             SITE DÉDIÉ INTÉGRÉ (FENÊTRE ORDINATEUR / TÉLÉPHONE)
+             Globe terrestre minimaliste prograde + Passeport portrait feuilletable
+             =============================================================== -->
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div class="space-y-1">
-              <span class="font-mono text-[11px] uppercase tracking-widest text-kraft font-bold block" data-i18n="arch_kicker">Prototype d'interface — Archive fictive de l'étagère</span>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="arch_h">Passeports interactifs &amp; globe des échanges</h2>
+              <span class="font-mono text-[11px] uppercase tracking-widest text-kraft font-bold block" data-i18n="arch_kicker">Site dédié intégré à la présentation du stage</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="arch_h">Shared Souvenirs — Globe &amp; Passeport interactif</h2>
               <p class="text-sm text-muted max-w-2xl" data-i18n="arch_sub">
-                Testez la recherche par code (ex. <span class="font-mono text-ink">MUG-NIJ-01</span>), les filtres thématiques (dont <strong>+10 échanges</strong>), l'anonymat et le retournement du passeport.
+                Explorez le site dédié comme sur un onglet d'ordinateur ou un écran de téléphone : recherchez un code (<span class="font-mono text-ink">MUG-NIJ-01</span>), filtrez par catégorie (dont <strong>+10 échanges</strong>) et feuilletez le passeport.
               </p>
             </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <input id="archive-search" type="text" oninput="filterArchive()" placeholder="MUG-NIJ-01..."
-                class="px-3 py-2 text-xs font-mono bg-paper border border-hairline rounded-lg text-ink focus:outline-none focus:border-ink w-44">
-              <button onclick="flipPassport()" class="px-4 py-2 text-xs font-mono font-bold bg-ink text-white rounded-lg hover:opacity-90 transition" data-i18n="flip_btn">
-                Tourner le passeport ↻
-              </button>
+            <div class="inline-flex rounded-xl border border-hairline bg-white p-1 text-xs font-mono shrink-0 shadow-sm">
+              <button id="frame-desktop-btn" onclick="setFrameMode('desktop')" class="px-3.5 py-1.5 rounded-lg bg-ink text-white font-bold transition" data-i18n="frame_desktop">💻 Ordinateur</button>
+              <button id="frame-mobile-btn" onclick="setFrameMode('mobile')" class="px-3.5 py-1.5 rounded-lg text-muted hover:text-ink transition" data-i18n="frame_mobile">📱 Téléphone</button>
             </div>
           </div>
 
-          <div class="flex flex-wrap gap-2" id="archive-filter-bar"></div>
-          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3" id="archive-cards"></div>
+          <!-- Cadre navigateur / smartphone -->
+          <div id="device-shell" class="mx-auto transition-all duration-300 w-full rounded-2xl border-2 border-ink bg-white shadow-xl overflow-hidden">
 
-          <div class="grid lg:grid-cols-12 gap-6 items-stretch pt-2">
-            <div class="lg:col-span-5 bg-paper border border-hairline rounded-xl p-5 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between mb-3">
-                  <span class="font-mono text-[11px] uppercase tracking-wider font-bold text-ink" data-i18n="globe_lbl">Globe — Ponts d'échange</span>
-                  <button id="globe-toggle-btn" onclick="toggleGlobe()" class="text-[11px] font-mono bg-white border border-hairline px-2.5 py-0.5 rounded text-ink hover:border-ink">
-                    Pause ⏸
-                  </button>
+            <!-- Barre supérieure (onglet navigateur en desktop / encoche mobile) -->
+            <div id="device-topbar" class="bg-[#EFECE5] border-b border-hairline px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <div id="window-dots" class="flex items-center gap-1.5 shrink-0">
+                  <span class="w-2.5 h-2.5 rounded-full bg-nodeOrigin inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-arcYellow inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-nodeLatest inline-block"></span>
                 </div>
-                <div class="rounded-xl overflow-hidden border border-hairline bg-globeSea p-2">
-                  <svg viewBox="0 0 260 260" class="w-full h-auto" role="img" aria-label="Globe of object circulation">
-                    <circle cx="130" cy="130" r="118" fill="#CFE6F7" stroke="#8FB8D8" stroke-width="1.5"/>
-                    <g id="globe-rotator" class="globe-spin">
-                      <path d="M56,102 Q84,80 116,90 T156,108 Q144,134 118,138 Q84,140 56,102 Z" fill="#E7F3FC" stroke="#B6D5EC" stroke-width="0.9"/>
-                      <path d="M150,72 Q190,66 214,96 Q204,126 174,128 Q154,116 150,72 Z" fill="#E7F3FC" stroke="#B6D5EC" stroke-width="0.9"/>
-                      <path d="M106,154 Q130,152 138,188 Q124,214 108,204 Q96,178 106,154 Z" fill="#E7F3FC" stroke="#B6D5EC" stroke-width="0.9"/>
-                      <ellipse cx="130" cy="130" rx="118" ry="56" fill="none" stroke="#9AC2DF" stroke-width="0.7" stroke-dasharray="3 3"/>
-                      <ellipse cx="130" cy="130" rx="64" ry="118" fill="none" stroke="#9AC2DF" stroke-width="0.7" stroke-dasharray="3 3"/>
-                      <g id="globe-routes"></g>
-                    </g>
-                  </svg>
+                <div class="ml-1 flex items-center gap-2 px-3 py-1 rounded-md bg-white border border-hairline font-mono text-[11px] text-ink truncate">
+                  <span class="text-nodeLatest">🔒</span>
+                  <span class="truncate">shared-souvenirs.wereldlab.org/archive</span>
                 </div>
               </div>
-              <div class="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-mono text-muted">
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-nodeOrigin inline-block"></span><span data-i18n="leg_origin">Point initial</span></span>
-                <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-arcYellow inline-block"></span><span data-i18n="leg_arc">Traits-ponts</span></span>
-                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-nodeLatest inline-block"></span><span data-i18n="leg_latest">Dernier échange</span></span>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="archive-search" type="text" oninput="filterArchive()" placeholder="MUG-NIJ-01..."
+                  class="px-2.5 py-1 text-xs font-mono bg-white border border-hairline rounded-md text-ink focus:outline-none focus:border-ink w-36">
+                <label class="flex items-center gap-1.5 text-[11px] font-mono cursor-pointer bg-white border border-hairline px-2.5 py-1 rounded-md">
+                  <input id="anon-toggle" type="checkbox" onchange="renderPassport()" class="accent-ink">
+                  <span data-i18n="anon_lbl">Anonymat</span>
+                </label>
               </div>
             </div>
 
-            <div class="lg:col-span-7 passport-perspective">
-              <div id="passport-card" class="passport-card relative min-h-[410px] w-full">
-                <div class="passport-face bg-ink text-paper rounded-2xl p-7 sm:p-9 border border-hairline shadow-sm flex flex-col justify-between min-h-[410px]">
-                  <div class="flex items-center justify-between text-[11px] font-mono uppercase tracking-widest text-kraft">
-                    <span data-i18n="pass_cover_lbl">Passeport d'objet • Archive vivante</span>
-                    <span id="pass-code" class="bg-paper text-ink font-bold px-2.5 py-0.5 rounded">MUG-NIJ-01</span>
-                  </div>
-                  <div class="my-6 text-center space-y-4">
-                    <div class="w-24 h-24 mx-auto rounded-full border-2 border-kraft/80 flex items-center justify-center bg-white/5">
-                      <svg viewBox="0 0 80 80" class="w-16 h-16 text-kraft" fill="none" stroke="currentColor" stroke-width="1.6">
-                        <circle cx="40" cy="40" r="32"/>
-                        <ellipse cx="40" cy="40" rx="16" ry="32"/>
-                        <line x1="8" y1="40" x2="72" y2="40"/>
-                        <path d="M14,22 Q40,28 66,22"/>
-                        <path d="M14,58 Q40,52 66,58"/>
-                      </svg>
+            <!-- Intérieur du mini-site dédié -->
+            <div class="p-5 sm:p-7 space-y-6 bg-paper/50">
+              <!-- Mini-header du site dédié -->
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+                <div>
+                  <p class="font-serif text-xl font-bold text-ink">Shared Souvenirs Archive</p>
+                  <p class="font-mono text-[10px] uppercase tracking-widest text-muted" data-i18n="mini_site_sub">WereldLab Nijmegen · Base vivante des échanges</p>
+                </div>
+                <div class="flex flex-wrap gap-1.5" id="archive-filter-bar"></div>
+              </div>
+
+              <!-- Sélection des objets -->
+              <div id="archive-cards" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+              <!-- Grille principale : Globe terrestre + Passeport portrait -->
+              <div id="device-inner-grid" class="grid lg:grid-cols-12 gap-6 items-start">
+
+                <!-- GLOBE TERRESTRE MINIMALISTE (Rotation réelle Ouest -> Est) -->
+                <div id="globe-col" class="lg:col-span-6 bg-white border border-hairline rounded-2xl p-5 space-y-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <span class="font-mono text-[11px] uppercase tracking-wider font-bold text-ink block" data-i18n="globe_lbl">Globe terrestre — Ponts d'échange</span>
+                      <span class="font-mono text-[10px] text-muted" data-i18n="rot_dir">Rotation naturelle Ouest → Est</span>
                     </div>
-                    <h3 id="pass-title" class="font-serif text-2xl sm:text-3xl font-bold">Mug « I ♥ Nijmegen »</h3>
-                    <p id="pass-meta" class="font-mono text-xs uppercase tracking-widest text-kraft">SOUVENIR • 3 ÉCHANGES</p>
+                    <button id="globe-toggle-btn" onclick="toggleGlobe()" class="text-[11px] font-mono bg-paper border border-hairline px-2.5 py-1 rounded text-ink hover:border-ink">
+                      Pause ⏸
+                    </button>
                   </div>
-                  <div class="flex items-center justify-between text-[11px] font-mono text-paper/70 border-t border-white/15 pt-4">
-                    <span data-i18n="pass_hint">Tournez le passeport pour consulter l'historique</span>
-                    <button onclick="flipPassport()" class="text-kraft font-bold hover:underline">↻</button>
+
+                  <div class="relative mx-auto w-full max-w-[300px] aspect-square rounded-full overflow-hidden border-2 border-[#8FB8D8] bg-globeSea shadow-inner">
+                    <svg viewBox="0 0 260 260" class="w-full h-full" role="img" aria-label="Minimalist Earth globe rotating West to East">
+                      <defs>
+                        <clipPath id="earthClip">
+                          <circle cx="130" cy="130" r="126"/>
+                        </clipPath>
+                        <radialGradient id="sphereShade" cx="35%" cy="30%" r="70%">
+                          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
+                          <stop offset="72%" stop-color="#1E242B" stop-opacity="0"/>
+                          <stop offset="100%" stop-color="#0F2B48" stop-opacity="0.18"/>
+                        </radialGradient>
+                      </defs>
+
+                      <g clip-path="url(#earthClip)">
+                        <!-- Océan + léger quadrillage -->
+                        <rect x="0" y="0" width="260" height="260" fill="#CFE6F7"/>
+
+                        <!-- Bande des continents terrestres minimalistes (boucle de 280px, défilement gauche -> droite = Ouest -> Est) -->
+                        <g id="earth-band" class="earth-band">
+                          <!-- Copie 1 (x = 0..280) -->
+                          <g fill="#F4F9FD" stroke="#7FA9C9" stroke-width="1.05" stroke-linejoin="round">
+                            <!-- Amérique du Nord -->
+                            <path d="M12,56 L30,44 L56,42 L74,52 L66,68 L54,74 L48,88 L40,98 L32,106 L28,100 L22,86 L14,74 Z"/>
+                            <!-- Groenland -->
+                            <path d="M74,30 L92,26 L98,38 L86,46 L74,42 Z"/>
+                            <!-- Amérique du Sud -->
+                            <path d="M44,114 L58,116 L72,130 L74,148 L64,170 L56,192 L48,202 L44,186 L46,162 L40,140 L38,124 Z"/>
+                            <!-- Europe -->
+                            <path d="M112,76 L118,64 L126,56 L138,52 L148,58 L146,70 L138,76 L128,80 L118,82 Z"/>
+                            <!-- Royaume-Uni / Irlande -->
+                            <path d="M107,65 L111,62 L113,70 L108,72 Z"/>
+                            <!-- Afrique -->
+                            <path d="M110,92 L126,88 L142,92 L152,106 L158,122 L150,144 L142,168 L132,184 L124,174 L120,152 L112,132 L104,114 Z"/>
+                            <!-- Madagascar -->
+                            <path d="M156,154 L161,152 L160,166 L155,166 Z"/>
+                            <!-- Asie -->
+                            <path d="M148,54 L172,46 L204,48 L234,58 L244,72 L234,92 L218,104 L204,118 L196,110 L186,120 L176,112 L166,102 L154,96 L146,84 Z"/>
+                            <!-- Japon -->
+                            <path d="M238,84 L244,78 L246,90 L240,94 Z"/>
+                            <!-- Indonésie / Archipel (Moluques) -->
+                            <path d="M204,132 L218,134 L228,136 L224,142 L208,138 Z"/>
+                            <!-- Australie / Océanie -->
+                            <path d="M214,154 L236,150 L252,162 L250,178 L236,186 L218,180 L212,168 Z"/>
+                            <!-- Nouvelle-Zélande -->
+                            <path d="M262,186 L268,180 L270,192 L264,196 Z"/>
+                          </g>
+
+                          <!-- Copie 2 (x = 280..560) pour boucle continue parfaite -->
+                          <g transform="translate(280,0)" fill="#F4F9FD" stroke="#7FA9C9" stroke-width="1.05" stroke-linejoin="round">
+                            <path d="M12,56 L30,44 L56,42 L74,52 L66,68 L54,74 L48,88 L40,98 L32,106 L28,100 L22,86 L14,74 Z"/>
+                            <path d="M74,30 L92,26 L98,38 L86,46 L74,42 Z"/>
+                            <path d="M44,114 L58,116 L72,130 L74,148 L64,170 L56,192 L48,202 L44,186 L46,162 L40,140 L38,124 Z"/>
+                            <path d="M112,76 L118,64 L126,56 L138,52 L148,58 L146,70 L138,76 L128,80 L118,82 Z"/>
+                            <path d="M107,65 L111,62 L113,70 L108,72 Z"/>
+                            <path d="M110,92 L126,88 L142,92 L152,106 L158,122 L150,144 L142,168 L132,184 L124,174 L120,152 L112,132 L104,114 Z"/>
+                            <path d="M156,154 L161,152 L160,166 L155,166 Z"/>
+                            <path d="M148,54 L172,46 L204,48 L234,58 L244,72 L234,92 L218,104 L204,118 L196,110 L186,120 L176,112 L166,102 L154,96 L146,84 Z"/>
+                            <path d="M238,84 L244,78 L246,90 L240,94 Z"/>
+                            <path d="M204,132 L218,134 L228,136 L224,142 L208,138 Z"/>
+                            <path d="M214,154 L236,150 L252,162 L250,178 L236,186 L218,180 L212,168 Z"/>
+                            <path d="M262,186 L268,180 L270,192 L264,196 Z"/>
+                          </g>
+                        </g>
+
+                        <!-- Parallèles, équateur & méridiens -->
+                        <line x1="4" y1="130" x2="256" y2="130" stroke="#8EB7D6" stroke-width="0.7" stroke-dasharray="3 3"/>
+                        <ellipse cx="130" cy="130" rx="126" ry="54" fill="none" stroke="#8EB7D6" stroke-width="0.65" stroke-dasharray="2 3"/>
+                        <ellipse cx="130" cy="130" rx="64" ry="126" fill="none" stroke="#8EB7D6" stroke-width="0.65" stroke-dasharray="2 3"/>
+
+                        <!-- Ponts d'échange de l'objet sélectionné -->
+                        <g id="globe-routes"></g>
+
+                        <!-- Volume sphérique doux -->
+                        <circle cx="130" cy="130" r="126" fill="url(#sphereShade)" pointer-events="none"/>
+                      </g>
+                    </svg>
+                  </div>
+
+                  <div class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[11px] font-mono text-muted pt-1">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-nodeOrigin inline-block"></span><span data-i18n="leg_origin">Point initial</span></span>
+                    <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-arcYellow inline-block"></span><span data-i18n="leg_arc">Traits-ponts</span></span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-nodeLatest inline-block"></span><span data-i18n="leg_latest">Dernier échange</span></span>
                   </div>
                 </div>
 
-                <div class="passport-face passport-back absolute inset-0 bg-paper text-ink rounded-2xl p-6 sm:p-8 border-2 border-ink shadow-sm flex flex-col justify-between overflow-y-auto">
-                  <div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3 mb-4">
-                      <div>
-                        <span class="font-mono text-[10px] uppercase tracking-widest text-muted block" data-i18n="pass_inside">Pages intérieures — Circuit &amp; usage</span>
-                        <h4 id="pass-inner-title" class="font-serif text-xl font-bold">Mug « I ♥ Nijmegen »</h4>
-                      </div>
-                      <label class="flex items-center gap-2 text-xs font-mono cursor-pointer bg-white border border-hairline px-3 py-1 rounded-full">
-                        <input id="anon-toggle" type="checkbox" onchange="renderPassport()" class="accent-ink">
-                        <span data-i18n="anon_lbl">Anonymat</span>
-                      </label>
+                <!-- PASSEPORT AU FORMAT PORTRAIT FEUILLETABLE -->
+                <div id="passport-col" class="lg:col-span-6 flex flex-col items-center">
+                  <div class="w-full max-w-[390px] bg-paper border-2 border-ink rounded-2xl shadow-md overflow-hidden flex flex-col min-h-[540px]">
+
+                    <!-- Onglets des pages du passeport -->
+                    <div class="bg-ink text-paper px-3 py-2.5 flex items-center justify-between gap-1 text-[10px] font-mono">
+                      <button onclick="setPassportPage(0)" id="pp-tab-0" class="px-2.5 py-1 rounded bg-kraft text-ink font-bold transition" data-i18n="pp_t0">Couverture</button>
+                      <button onclick="setPassportPage(1)" id="pp-tab-1" class="px-2.5 py-1 rounded text-paper/75 hover:text-white transition" data-i18n="pp_t1">Identité</button>
+                      <button onclick="setPassportPage(2)" id="pp-tab-2" class="px-2.5 py-1 rounded text-paper/75 hover:text-white transition" data-i18n="pp_t2">Histoires &amp; Relais</button>
                     </div>
-                    <div id="pass-entries" class="space-y-2.5 text-xs sm:text-sm"></div>
-                  </div>
-                  <div class="pt-4 mt-4 border-t border-hairline flex items-center justify-between text-xs font-mono text-muted">
-                    <span id="pass-sentiment"></span>
-                    <button onclick="flipPassport()" class="font-bold text-ink hover:underline" data-i18n="front_btn">← Couverture</button>
+
+                    <!-- Contenu de la page courante -->
+                    <div id="passport-page-body" class="passport-page-anim flex-1 p-5 flex flex-col justify-between"></div>
+
+                    <!-- Contrôles pour tourner les pages -->
+                    <div class="border-t border-hairline bg-white px-4 py-3 flex items-center justify-between text-xs font-mono">
+                      <button onclick="turnPassportPage(-1)" class="px-3 py-1.5 rounded-lg border border-hairline text-ink hover:bg-paper transition" data-i18n="prev_page">← Page préc.</button>
+                      <span id="pp-indicator" class="text-[11px] text-muted font-bold">1 / 3</span>
+                      <button onclick="turnPassportPage(1)" class="px-3 py-1.5 rounded-lg bg-ink text-white font-bold hover:opacity-90 transition" data-i18n="next_page">Tourner →</button>
+                    </div>
                   </div>
                 </div>
+
               </div>
             </div>
           </div>
         </div>
 
+        <!-- Évolution, limites & réflexions subsidiaires -->
         <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-5">
           <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="sss_iter_h">Évolution, limites &amp; réflexions subsidiaires</h2>
           <div class="grid md:grid-cols-2 gap-4 text-sm">
@@ -600,7 +685,9 @@
       </div>
     </section>
 
-    <!-- PARCOURS 03 : RECHERCHE -->
+    <!-- ===================================================================
+         PARCOURS 03 : RECHERCHE, POLITIQUE CULTURELLE, CONCLUSION & BIBLIO
+         =================================================================== -->
     <section id="view-research" class="view-panel">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14">
 
@@ -647,84 +734,57 @@
   </footer>
 
   <script>
-    // Updated image registry matching the exact new files provided by Juliette
+    // =====================================================================
+    // REGISTRE DES IMAGES (avec fallback automatique d'extension si besoin)
+    // =====================================================================
     const catalogMeta = {
-      room1: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (1)_2.jpeg', label_fr: 'Reflecting Room — Perspective', label_en: 'Reflecting Room — Perspective' },
-      room2: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (2)_2.jpeg', label_fr: 'Reflecting Room — Thé, local & stickers', label_en: 'Reflecting Room — Tea, local & stickers' },
-      room3: { file: 'WhatsApp Image 2026-03-02 at 15.55.17_2.jpeg', label_fr: 'Reflecting Room — Flux Exit & Kit', label_en: 'Reflecting Room — Exit & Kit flow' },
-      box:   { file: 'carboard dessin box_2.png', label_fr: 'Boîte kraft — Schéma BACK / OPEN', label_en: 'Kraft box — BACK / OPEN schematic' },
-      lb1:   { file: 'logboek_2.jpeg.jpg', label_fr: 'Logboek (1/4)', label_en: 'Logboek (1/4)' },
-      lb2:   { file: 'logboek 2_2.jpeg.jpg', label_fr: 'Logboek 2 (2/4)', label_en: 'Logboek 2 (2/4)' },
-      lb3:   { file: 'Logbeok 3_2.jpeg.jpg', label_fr: 'Logboek 3 (3/4)', label_en: 'Logboek 3 (3/4)' },
-      lb4:   { file: 'Logboek 4_2.jpeg.jpg', label_fr: 'Logboek 4 (4/4)', label_en: 'Logboek 4 (4/4)' },
-      sss1:  { file: 'SSS BD 1_2.jpeg', label_fr: 'SSS BD 1 — Dépôt & vérif', label_en: 'SSS BD 1 — Deposit & check' },
-      sss2:  { file: 'SSS BD 2_2.jpeg', label_fr: 'SSS BD 2 — Adoption & passeport', label_en: 'SSS BD 2 — Adoption & passport' },
-      sss3:  { file: 'croquis SSS pt2_2.jpg', label_fr: 'Croquis SSS pt2 — Thrift Corner', label_en: 'SSS Sketch pt2 — Thrift Corner' },
-      sss4:  { file: 'Croquis SSS pt3_2.jpg', label_fr: 'Croquis SSS pt3 — Registration & Desk', label_en: 'SSS Sketch pt3 — Registration & Desk' },
-      sss5:  { file: 'croquis SSS_2.jpg', label_fr: 'Croquis SSS — Focus passeport', label_en: 'SSS Sketch — Passport focus' }
+      room1: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (1)_2.jpeg', altFiles: ['WhatsApp Image 2026-03-02 at 15.55.17 (1).jpeg'], label_fr: 'Reflecting Room — Perspective', label_en: 'Reflecting Room — Perspective' },
+      room2: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (2)_2.jpeg', altFiles: ['WhatsApp Image 2026-03-02 at 15.55.17 (2).jpeg'], label_fr: 'Reflecting Room — Thé, local & stickers', label_en: 'Reflecting Room — Tea, local & stickers' },
+      room3: { file: 'WhatsApp Image 2026-03-02 at 15.55.17_2.jpeg', altFiles: ['WhatsApp Image 2026-03-02 at 15.55.17.jpeg'], label_fr: 'Reflecting Room — Flux Exit & Kit', label_en: 'Reflecting Room — Exit & Kit flow' },
+      box:   { file: 'carboard dessin box_2.png', altFiles: ['carboard dessin box.png'], label_fr: 'Boîte kraft — Schéma BACK / OPEN', label_en: 'Kraft box — BACK / OPEN schematic' },
+      lb1:   { file: 'logboek_2.jpeg', altFiles: ['logboek_2.jpeg.jpg', 'logboek_2.jpeg.png', 'logboek.png'], label_fr: 'Logboek (1/4)', label_en: 'Logboek (1/4)' },
+      lb2:   { file: 'logboek 2_2.jpeg', altFiles: ['logboek 2_2.jpeg.jpg', 'logboek 2_2.jpeg.png'], label_fr: 'Logboek 2 (2/4)', label_en: 'Logboek 2 (2/4)' },
+      lb3:   { file: 'Logbeok 3_2.jpeg.jpg', altFiles: ['Logbeok 3_2.jpeg.png', 'Logbeok 3_2.jpeg', 'Logbeok 3.png'], label_fr: 'Logboek 3 (3/4)', label_en: 'Logboek 3 (3/4)' },
+      lb4:   { file: 'Logboek 4_2.jpeg.jpg', altFiles: ['Logboek 4_2.jpeg.png', 'Logboek 4_2.jpeg', 'Logboek 4.png'], label_fr: 'Logboek 4 (4/4)', label_en: 'Logboek 4 (4/4)' },
+      sss1:  { file: 'SSS BD 1_2.jpeg', altFiles: ['SSS BD 1.jpeg'], label_fr: 'SSS BD 1 — Dépôt & vérif', label_en: 'SSS BD 1 — Deposit & check' },
+      sss2:  { file: 'SSS BD 2_2.jpeg', altFiles: ['SSS BD 2.jpeg'], label_fr: 'SSS BD 2 — Adoption & passeport', label_en: 'SSS BD 2 — Adoption & passport' },
+      sss3:  { file: 'croquis SSS pt2_2.jpg', altFiles: ['croquis SSS pt2_2.png', 'croquis SSS pt2_2.jpeg'], label_fr: 'Croquis SSS pt2 — Thrift Corner', label_en: 'SSS Sketch pt2 — Thrift Corner' },
+      sss4:  { file: 'Croquis SSS pt3_2.jpg', altFiles: ['Croquis SSS pt3_2.png', 'Croquis SSS pt3_2.jpeg', 'Croquis SSS pt3.png'], label_fr: 'Croquis SSS pt3 — Registration & Desk', label_en: 'SSS Sketch pt3 — Registration & Desk' },
+      sss5:  { file: 'croquis SSS_2.jpg', altFiles: ['croquis SSS_2.png', 'croquis SSS_2.jpeg'], label_fr: 'Croquis SSS — Focus passeport', label_en: 'SSS Sketch — Passport focus' }
     };
-    const uploadedDataUrls = {};
 
-    function handleBulkUpload(event) {
-      const files = Array.from(event.target.files || []);
-      files.forEach(file => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          const n = file.name.toLowerCase();
-          const matchKey = Object.keys(catalogMeta).find(k => catalogMeta[k].file.toLowerCase() === n);
-          if (matchKey) {
-            uploadedDataUrls[matchKey] = e.target.result;
-          } else if (n.includes('carboard') || n.includes('box')) uploadedDataUrls.box = e.target.result;
-          else if (n.includes('logboek 4') || n.includes('logboek4')) uploadedDataUrls.lb4 = e.target.result;
-          else if (n.includes('logbeok 3') || n.includes('logboek 3') || n.includes('logboek3')) uploadedDataUrls.lb3 = e.target.result;
-          else if (n.includes('logboek 2') || n.includes('logboek2')) uploadedDataUrls.lb2 = e.target.result;
-          else if (n.includes('logboek')) uploadedDataUrls.lb1 = e.target.result;
-          else if (n.includes('bd 1') || n.includes('bd_1')) uploadedDataUrls.sss1 = e.target.result;
-          else if (n.includes('bd 2') || n.includes('bd_2')) uploadedDataUrls.sss2 = e.target.result;
-          else if (n.includes('pt2')) uploadedDataUrls.sss3 = e.target.result;
-          else if (n.includes('pt3')) uploadedDataUrls.sss4 = e.target.result;
-          else if (n.includes('sss')) uploadedDataUrls.sss5 = e.target.result;
-          renderAllVisuals();
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function handleSingleUpload(key, event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        uploadedDataUrls[key] = e.target.result;
-        renderAllVisuals();
-      };
-      reader.readAsDataURL(file);
+    function handleImgFallback(imgEl, key) {
+      const meta = catalogMeta[key];
+      const idx = parseInt(imgEl.dataset.fallbackIdx || '0', 10);
+      if (meta && meta.altFiles && idx < meta.altFiles.length) {
+        imgEl.dataset.fallbackIdx = String(idx + 1);
+        imgEl.src = meta.altFiles[idx];
+      } else {
+        imgEl.classList.add('hidden');
+        if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.remove('hidden');
+      }
     }
 
     function renderSlotCard(key, caption, isSticker = false) {
       const meta = catalogMeta[key];
-      const src = uploadedDataUrls[key] || meta.file;
       const lbl = currentLang === 'fr' ? meta.label_fr : meta.label_en;
       return `
         <figure class="space-y-2">
           <div class="relative aspect-[4/3] w-full rounded-lg overflow-hidden border border-hairline flex items-center justify-center ${isSticker ? 'bg-[#0B0D10]' : 'bg-paper'}">
-            <img src="${src}" alt="${lbl}" class="w-full h-full object-contain" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <img src="${meta.file}" alt="${lbl}" class="w-full h-full object-contain" onerror="handleImgFallback(this, '${key}')">
             <div class="hidden text-center p-3 space-y-1">
               <p class="font-mono text-[10px] font-bold ${isSticker ? 'text-white' : 'text-ink'}">${lbl}</p>
               <p class="font-mono text-[9px] ${isSticker ? 'text-white/70' : 'text-muted'} break-all">${meta.file}</p>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-2">
-            <figcaption class="text-[11px] text-muted leading-snug">${caption}</figcaption>
-            <label class="cursor-pointer font-mono text-[10px] text-ink underline shrink-0">
-              ${currentLang === 'fr' ? 'Aperçu' : 'Preview'}
-              <input type="file" accept="image/*" class="hidden" onchange="handleSingleUpload('${key}', event)">
-            </label>
-          </div>
+          <figcaption class="text-[11px] ${isSticker ? 'text-white/80' : 'text-muted'} leading-snug">${caption}</figcaption>
         </figure>
       `;
     }
 
+    // =====================================================================
+    // DONNÉES
+    // =====================================================================
     const artists = [
       { name: "Graeme Arendse", origin_fr: "Afrique du Sud", origin_en: "South Africa", work_fr: "Rythmes du tambour goema, souffle et cadences physiques de foules dansantes.", work_en: "Goema drum rhythms, breath, and bodily cadences of dancing crowds." },
       { name: "Miyarrka Media", origin_fr: "Australie (collectif)", origin_en: "Australia (collective)", work_fr: "Réseaux d'intimité numérique, selfies, messages vidéo et liens ancestraux.", work_en: "Networks of digital intimacy, selfies, video messages, and ancestral bonds." },
@@ -744,10 +804,10 @@
     ];
 
     const logbookCards = [
-      { key: 'lb1', cap_fr: '1. Logboek — Couvertures kraft & jute.', cap_en: '1. Logboek — Kraft & burlap covers.' },
-      { key: 'lb2', cap_fr: '2. Logboek 2 — Accueil & consignes.', cap_en: '2. Logboek 2 — Welcome & prompts.' },
-      { key: 'lb3', cap_fr: '3. Logboek 3 — Foules & boule à facettes.', cap_en: '3. Logboek 3 — Crowds & disco ball.' },
-      { key: 'lb4', cap_fr: '4. Logboek 4 — Retour du 7 juin 2026.', cap_en: '4. Logboek 4 — June 7, 2026 return.' }
+      { key: 'lb1', cap_fr: '1. Couvertures carton & toile de jute.', cap_en: '1. Kraft & burlap covers.' },
+      { key: 'lb2', cap_fr: '2. Accueil & consignes de fabrication.', cap_en: '2. Welcome & prompts.' },
+      { key: 'lb3', cap_fr: '3. Essais foules & boule à facettes.', cap_en: '3. Crowds & disco ball trials.' },
+      { key: 'lb4', cap_fr: '4. Retour du 7 juin 2026.', cap_en: '4. June 7, 2026 return.' }
     ];
 
     const logbookExcerpts = [
@@ -803,14 +863,19 @@
         code: "MUG-NIJ-01",
         cat: "souvenir",
         exchanges: 3,
+        photoKey: "sss5",
+        drawing: "mug",
+        date: "22/06/2026",
+        origin_fr: "Nimègue, Pays-Bas",
+        origin_en: "Nijmegen, Netherlands",
         title_fr: "Mug « I ♥ Nijmegen »",
         title_en: "“I ♥ Nijmegen” Mug",
         sentiment_fr: "Faible valeur monétaire • Grande valeur sentimentale",
         sentiment_en: "Low monetary value • High sentimental value",
-        arc: "M130,74 Q148,104 110,120",
+        arc: "M126,72 Q132,100 108,118",
         nodes: [
-          { label: "Nijmegen", x: 130, y: 74, type: "origin" },
-          { label: "Andalousie", x: 110, y: 120, type: "latest" }
+          { label: "Nijmegen", x: 126, y: 72, type: "origin" },
+          { label: "Andalousie", x: 108, y: 118, type: "latest" }
         ],
         entries: [
           { date: "22/06/2026", actor: "Juliette Escamilla (FR)", anon: "Donneur·se #1 (FR)", text_fr: "Dépôt — Mug acquis lors d'Erasmus 2025–2026 et utilisé pendant mon stage au WereldLab ; nombreux cafés après de longues nuits de fête.", text_en: "Deposit — Acquired during Erasmus 2025–2026 and used during my WereldLab internship; many coffees after long nights out." },
@@ -822,33 +887,42 @@
         code: "MOL-AMB-12",
         cat: "rites",
         exchanges: 12,
+        photoKey: "sss1",
+        drawing: "cloth",
+        date: "14/03/2026",
+        origin_fr: "Ambon → Rotterdam → Nimègue",
+        origin_en: "Ambon → Rotterdam → Nijmegen",
         title_fr: "Nappe de repas familial",
         title_en: "Family Meal Cloth",
         sentiment_fr: "Zone 1 contemplative • Mémoire diasporique",
         sentiment_en: "Zone 1 contemplative • Diasporic memory",
-        arc: "M196,144 Q165,68 126,72 M126,72 L134,76",
+        arc: "M212,138 Q168,66 126,72",
         nodes: [
-          { label: "Ambon", x: 196, y: 144, type: "origin" },
-          { label: "Rotterdam", x: 126, y: 72, type: "mid" },
-          { label: "Nijmegen", x: 134, y: 76, type: "latest" }
+          { label: "Ambon", x: 212, y: 138, type: "origin" },
+          { label: "Nijmegen", x: 126, y: 72, type: "latest" }
         ],
         entries: [
-          { date: "14/03/2026", actor: "Famille Pattinama", anon: "Donneur·se communautaire", text_fr: "Récit transgénérationnel conservé sur l'étagère sans retrait matériel.", text_en: "Transgenerational story kept on the shelf without physical removal." }
+          { date: "14/03/2026", actor: "Famille Pattinama", anon: "Donneur·se communautaire", text_fr: "Récit transgénérationnel conservé sur l'étagère sans retrait matériel, accompagné de mots de visiteurs.", text_en: "Transgenerational story kept on the shelf without physical removal, paired with visitor notes." }
         ]
       },
       {
         code: "LEN-ERR-14",
         cat: "cultural",
         exchanges: 14,
+        photoKey: "lb3",
+        drawing: "print",
+        date: "22/01/2026",
+        origin_fr: "de Nieuwe Honig, Nimègue",
+        origin_en: "de Nieuwe Honig, Nijmegen",
         title_fr: "Épreuve « ratée » LENS",
         title_en: "LENS “Failed” Proof",
         sentiment_fr: "Don d'artiste • Archive aérienne",
         sentiment_en: "Artist gift • Aerial archive",
-        arc: "M130,74 L122,86 Q106,106 100,114",
+        arc: "M126,72 L118,84 Q104,100 96,110",
         nodes: [
-          { label: "Nijmegen", x: 130, y: 74, type: "origin" },
-          { label: "Bruxelles", x: 122, y: 86, type: "mid" },
-          { label: "Lisbonne", x: 100, y: 114, type: "latest" }
+          { label: "Nijmegen", x: 126, y: 72, type: "origin" },
+          { label: "Bruxelles", x: 118, y: 84, type: "mid" },
+          { label: "Lisbonne", x: 96, y: 110, type: "latest" }
         ],
         entries: [
           { date: "22/01/2026", actor: "Artiste invité LENS", anon: "Artiste anonyme", text_fr: "Tirage de foule écarté de l'accrochage, offert au vernissage contre une réaction écrite.", text_en: "Crowd print set aside from the main wall, gifted at the opening for a written note." }
@@ -858,17 +932,22 @@
         code: "DEC-TRM-06",
         cat: "decorative",
         exchanges: 6,
+        photoKey: "sss3",
+        drawing: "ticket",
+        date: "04/05/2026",
+        origin_fr: "Kyoto → Nimègue",
+        origin_en: "Kyoto → Nijmegen",
         title_fr: "Plan de tram & ticket",
         title_en: "Tram Map & Ticket",
         sentiment_fr: "Papeterie circulante • Scrapbooking",
         sentiment_en: "Circulating paper • Scrapbooking",
-        arc: "M204,106 Q172,62 130,74",
+        arc: "M236,88 Q182,48 126,72",
         nodes: [
-          { label: "Kyoto", x: 204, y: 106, type: "origin" },
-          { label: "Nijmegen", x: 130, y: 74, type: "latest" }
+          { label: "Kyoto", x: 236, y: 88, type: "origin" },
+          { label: "Nijmegen", x: 126, y: 72, type: "latest" }
         ],
         entries: [
-          { date: "04/05/2026", actor: "Camille R. (FR)", anon: "Voyageur·se #1", text_fr: "Glissé dans le Logboek pour inspirer de futurs collages.", text_en: "Tucked into the Logboek to inspire future collages." }
+          { date: "04/05/2026", actor: "Camille R. (FR)", anon: "Voyageur·se #1", text_fr: "Glissé dans l'étagère pour inspirer de futurs collages et carnets de voyage.", text_en: "Tucked onto the shelf to inspire future collages and travel journals." }
         ]
       }
     ];
@@ -899,23 +978,28 @@
       "Vigneron, S. (2022). Le modèle anglais des musées. La Documentation française."
     ];
 
+    // =====================================================================
+    // ÉTAT & TRADUCTIONS FR / EN
+    // =====================================================================
     let currentLang = 'fr';
     let currentArtist = 0;
     let currentContext = 0;
     let currentKitFilter = 'all';
     let currentArchiveCode = 'MUG-NIJ-01';
     let currentArchiveFilter = 'all';
+    let passportPage = 0;
     let globePaused = false;
+    let frameMode = 'desktop';
 
     const i18n = {
       fr: {
         nav_home: "Sommaire", nav_kit: "01. WereldKit", nav_shelf: "02. Souvenirs Shelf", nav_research: "03. Recherche & Biblio",
         hero_title: "Repenser le souvenir muséal par l'emprunt et l'échange.",
-        hero_sub: "Portfolio de recherche-action issu d'un stage de six mois au sein du laboratoire expérimental de Wereldmuseum (Stichting Nationaal Museum van Wereldculturen), mené en lien avec l'Université Sorbonne Nouvelle (Master Direction de projets culturels).",
+        hero_sub: "Portfolio de recherche-action issu d'un stage de six mois au sein du laboratoire expérimental de <strong>Wereldmuseum</strong> (Stichting Nationaal Museum van Wereldculturen), mené en lien avec l'Université Sorbonne Nouvelle (Master Direction de projets culturels).",
         meta_lbl: "Cadre institutionnel",
         meta_desc: "Licence Études culturelles internationales (Radboud / Sorbonne Nouvelle) → Master Direction de projets culturels (Paris). Référent terrain : Thijs van Beusekom.",
         toc_h: "Sommaire — Choisir un parcours", toc_hint: "Deux dispositifs distincts + cadre critique",
-        toc_kit_p: "Une mallette créative à emprunter, expérimenter chez soi et rapporter. Née de la biennale photo LENS 2026 et prolongée par des carnets collectifs (Logboeken).",
+        toc_kit_p: "Une mallette créative à emprunter, expérimenter chez soi et rapporter. Née de la biennale photo <strong>LENS 2026</strong> et prolongée par des journaux de bord collectifs (<em>Logboek</em>).",
         toc_kit_cta: "Ouvrir la mallette",
         toc_shelf_p: "Une étagère participative qui remplace l'achat compulsif par la circulation de récits. Évolution d'un passeport numérique (V1) vers une étagère sobre en deux zones (V2) et archive interactive.",
         toc_shelf_cta: "Explorer l'étagère",
@@ -923,15 +1007,12 @@
         toc_res_p: "Diagnostic économique des boutiques muséales, politiques culturelles néerlandaises (2025–2028), définition ICOM, synthèse conclusive et bibliographie complète.",
         toc_res_cta: "Lire la recherche",
         diff_lbl: "Ce qui distingue les deux dispositifs", diff_h: "Emprunter l'outil vs. faire circuler la mémoire",
-        diff_kit: "On emprunte un moyen de faire (lampe, pochoirs, guide, Logboek) pour fabriquer son propre souvenir à domicile, puis on rapporte l'équipement.",
-        diff_shelf: "On dépose ou adopte un objet déjà chargé d'histoire (ou un récit) dans un circuit de réciprocité inspiré des boîtes à livres.",
-        upload_bar_t: "Aperçu local de vos fichiers originaux",
-        upload_bar_p: "Chaque croquis et photo ci-dessous est relié à son nom exact. Vous pouvez aussi charger vos images depuis votre ordinateur pour les prévisualiser instantanément dans le site.",
-        upload_btn: "+ Importer mes images",
+        diff_kit: "On emprunte un <strong>moyen de faire</strong> (lampe, pochoirs, guide, Logboek) pour fabriquer son propre souvenir à domicile, puis on rapporte l'équipement.",
+        diff_shelf: "On dépose ou adopte un <strong>objet déjà chargé d'histoire</strong> (ou un récit) dans un circuit de réciprocité inspiré des boîtes à livres.",
         back_toc: "← Sommaire", kit_kicker: "Parcours 01 — Mallette culturelle à l'emprunt",
-        kit_lead: "Plutôt que de réduire la sortie d'exposition à l'achat d'un objet dérivé, le WereldKit prolonge l'expérience muséale à domicile : emprunter une mallette, expérimenter la photographie au cyanotype (1842, Sir John Herschel & Anna Atkins), consigner ses essais dans le Logboek, puis rapporter le matériel.",
+        kit_lead: "Plutôt que de réduire la sortie d'exposition à l'achat d'un objet dérivé, le WereldKit prolonge l'expérience muséale à domicile : emprunter une mallette, expérimenter la photographie au cyanotype (1842, Sir John Herschel & Anna Atkins), consigner ses essais dans le <em>Logboek</em>, puis rapporter le matériel.",
         lens_h: "Contexte de naissance : l'exposition LENS à de Nieuwe Honig",
-        lens_p1: "Inaugurée le 22–23 janvier 2026 jusqu'au 28 juin 2026 (jeudi–dimanche, 12h–17h, Waalbandijk 14H, Nimègue), la première biennale photo de WereldLab libère la photographie du mur. À la sortie, la Reflecting Room offre un temps de pause avec café gratuit, canapé, livres d'artistes et table de dessin : le WereldKit en est le prolongement logique à la maison, complété par des ateliers cyanotype.",
+        lens_p1: "Inaugurée le <strong>22–23 janvier 2026</strong> jusqu'au <strong>28 juin 2026</strong> (jeudi–dimanche, 12h–17h, Waalbandijk 14H, Nimègue), la première biennale photo de WereldLab libère la photographie du mur. À la sortie, la <strong>Reflecting Room</strong> offre un temps de pause avec café gratuit, canapé, livres d'artistes et table de dessin : le WereldKit en est le prolongement logique à la maison, complété par des ateliers cyanotype.",
         lens_stat: "photographies d'archive dialoguant avec les œuvres contemporaines.",
         artists_h: "5 artistes & collectifs — LENS 2026",
         room_kicker: "Scénographie de sortie", room_h: "La Reflecting Room — Croquis originaux & lecture de flux",
@@ -940,8 +1021,8 @@
         box_kicker: "Anatomie de la mallette", box_h: "Conception du packaging kraft",
         box_p: "Dimensions prévues autour de la lampe UV (~24 × 13 × 2 cm) : boîte recyclée rigide (env. 30 × 20 × 8 cm), poignée de transport, collage collectif « Crowd » en façade, historique du cyanotype au dos et enveloppes internes séparant papiers pré-sensibilisés, aquarelle et solutions A+B.",
         inv_h: "Inventaire de la mallette (filtrable)", f_all: "Tout", f_ret: "À rapporter", f_keep: "À garder",
-        log_kicker: "Archive matérielle participative", log_h: "Les Logboeken — Séquence sticker (fond noir détouré)",
-        log_sub: "Ordre strictement respecté : Logboek → Logboek 2 → Logboek 3 → Logboek 4. Chaque extrait conserve le néerlandais original suivi de sa traduction FR/EN.",
+        log_kicker: "Archive matérielle participative", log_h: "Les Logboek - Journal de bord",
+        log_sub: "Aperçu de la construction des journaux de bord des mallettes WereldKit.",
         kit_iter_kicker: "Évolution de la pensée & retour terrain", kit_iter_h: "Erreurs, contraintes & réussites du WereldKit",
         ki1_t: "Délais d'approvisionnement → Ajustement agile", ki1_p: "Conçu pour le 3 mai, le prototype a subi le retard de commande des cartons (20 avril). Ce décalage a permis de soigner le guide chevalet et d'ancrer le kit dans la dynamique des ateliers.",
         ki2_t: "Prudence chimique → Simplicité d'usage", ki2_p: "Écarter provisoirement les solutions A+B au profit du papier pré-sensibilisé a réduit la notice de sécurité et rassuré les familles, tout en conservant l'émerveillement du bleu de Prusse.",
@@ -957,12 +1038,14 @@
         sss_sk_kicker: "Carnets d'origine", sss_sk_h: "Croquis de l'étagère, BD explicatives & interface",
         ctx_h: "3 contextes réels au WereldLab", ctx_sub: "Même principe de circulation, intensité matérielle adaptée au terrain.",
         ctx_b0: "1. Hubbugang (Moluquois)", ctx_b1: "2. Workshops Cyanotype", ctx_b2: "3. Biennale LENS",
-        arch_kicker: "Prototype d'interface — Archive fictive de l'étagère", arch_h: "Passeports interactifs & globe des échanges",
-        arch_sub: "Testez la recherche par code (ex. MUG-NIJ-01), les filtres thématiques (dont +10 échanges), l'anonymat et le retournement du passeport.",
-        flip_btn: "Tourner le passeport ↻", globe_lbl: "Globe — Ponts d'échange",
+        arch_kicker: "Site dédié intégré à la présentation du stage", arch_h: "Shared Souvenirs — Globe & Passeport interactif",
+        arch_sub: "Explorez le site dédié comme sur un onglet d'ordinateur ou un écran de téléphone : recherchez un code (<span class='font-mono text-ink'>MUG-NIJ-01</span>), filtrez par catégorie (dont <strong>+10 échanges</strong>) et feuilletez le passeport.",
+        frame_desktop: "💻 Ordinateur", frame_mobile: "📱 Téléphone",
+        mini_site_sub: "WereldLab Nijmegen · Base vivante des échanges",
+        globe_lbl: "Globe terrestre — Ponts d'échange", rot_dir: "Rotation naturelle Ouest → Est",
         leg_origin: "Point initial", leg_arc: "Traits-ponts", leg_latest: "Dernier échange",
-        pass_cover_lbl: "Passeport d'objet • Archive vivante", pass_hint: "Tournez le passeport pour consulter l'historique",
-        pass_inside: "Pages intérieures — Circuit & usage", anon_lbl: "Anonymat", front_btn: "← Couverture",
+        pp_t0: "Couverture", pp_t1: "Identité", pp_t2: "Histoires & Relais",
+        prev_page: "← Page préc.", next_page: "Tourner →", anon_lbl: "Anonymat",
         sss_iter_h: "Évolution, limites & réflexions subsidiaires",
         si1_t: "Sobriété logistique vs. gadget numérique", si1_p: "L'archive web et le passeport restent pertinents comme outil de consultation ou d'exposition, mais l'étagère réelle privilégie l'accueil humain et la traçabilité légère.",
         si2_t: "Éviter l'effet « déchetterie »", si2_p: "Quotas, vérification en deux temps et délai de 10 jours avant réorientation vers une association partenaire protègent la dignité des objets et du musée.",
@@ -971,9 +1054,9 @@
         shelf_closing: "Un cadre sobre et assisté protège la mémoire sans étouffer la surprise : l'objet cesse d'être un trophée pour devenir un relais.",
         res_kicker: "Parcours 03 — Cadre théorique, gouvernance & conclusion", res_h: "Recherche, Politique culturelle & Bibliographie",
         pol_h: "Politiques culturelles & économie sobre",
-        pol_p: "Dans un contexte de raréfaction des subventions publiques (Cultural Policy Act décentralisé aux Pays-Bas, International Cultural Policy 2025–2028 fondée sur « less, longer, again », réciprocité et restitution) et de définition ICOM (2022/2025) centrée sur le réinvestissement à but non lucratif, le musée hybride (Mairesse, Amsellem) concilie gratuité de l'échange et recettes éditoriales sobres (passeport collector, tirages limités, ateliers).",
+        pol_p: "Dans un contexte de raréfaction des subventions publiques (<em>Cultural Policy Act</em> décentralisé aux Pays-Bas, <em>International Cultural Policy 2025–2028</em> fondée sur <em>« less, longer, again »</em>, réciprocité et restitution) et de définition ICOM (2022/2025) centrée sur le réinvestissement à but non lucratif, le musée hybride (Mairesse, Amsellem) concilie gratuité de l'échange et recettes éditoriales sobres (passeport collector, tirages limités, ateliers).",
         conc_kicker: "Conclusion générale de la recherche", conc_h: "Sortir du dilemme commerce / culture par la circulation",
-        conc_p1: "Ce stage de six mois à WereldLab Nijmegen montre que la boutique muséale n'a pas à choisir entre l'angélisme anti-marchand et l'accumulation compulsive. En combinant l'emprunt d'outils créatifs (WereldKit) et la circulation encadrée de récits et d'objets (Shared Souvenirs Shelf), l'institution fait de la sortie d'exposition un laboratoire vivant de co-curation.",
+        conc_p1: "Ce stage de six mois à WereldLab Nijmegen montre que la boutique muséale n'a pas à choisir entre l'angélisme anti-marchand et l'accumulation compulsive. En combinant l'emprunt d'outils créatifs (<strong>WereldKit</strong>) et la circulation encadrée de récits et d'objets (<strong>Shared Souvenirs Shelf</strong>), l'institution fait de la sortie d'exposition un laboratoire vivant de co-curation.",
         conc_p2: "La durabilité d'un musée du futur ne tient pas seulement à la conservation de pièces figées, mais à sa capacité à partager l'autorité du récit, à assumer ses itérations réelles et à laisser circuler la mémoire.",
         bib_h: "Bibliographie de référence",
         footer_note: "Portfolio de recherche-action · Sorbonne Nouvelle / Wereldmuseum"
@@ -981,11 +1064,11 @@
       en: {
         nav_home: "Contents", nav_kit: "01. WereldKit", nav_shelf: "02. Souvenirs Shelf", nav_research: "03. Research & Biblio",
         hero_title: "Rethinking the museum souvenir through borrowing and exchange.",
-        hero_sub: "Action-research portfolio from a six-month internship at Wereldmuseum's experimental lab (Stichting Nationaal Museum van Wereldculturen), in partnership with Université Sorbonne Nouvelle (MA Cultural Project Management).",
+        hero_sub: "Action-research portfolio from a six-month internship at <strong>Wereldmuseum</strong>'s experimental lab (Stichting Nationaal Museum van Wereldculturen), in partnership with Université Sorbonne Nouvelle (MA Cultural Project Management).",
         meta_lbl: "Institutional frame",
         meta_desc: "BA International Cultural Studies (Radboud / Sorbonne Nouvelle) → MA Cultural Project Management (Paris). Field supervisor: Thijs van Beusekom.",
         toc_h: "Table of Contents — Choose a journey", toc_hint: "Two distinct formats + critical frame",
-        toc_kit_p: "A creative suitcase to borrow, test at home, and return. Born alongside the LENS 2026 photo biennial and extended by collective Logboeken.",
+        toc_kit_p: "A creative suitcase to borrow, test at home, and return. Born alongside the <strong>LENS 2026</strong> photo biennial and extended by collective field journals (<em>Logboek</em>).",
         toc_kit_cta: "Open the suitcase",
         toc_shelf_p: "A participatory shelf replacing impulse retail with circulating stories. Evolves from a V1 digital passport to a sober two-zone shelf (V2) and interactive archive.",
         toc_shelf_cta: "Explore the shelf",
@@ -993,15 +1076,12 @@
         toc_res_p: "Economic diagnosis of museum shops, Dutch cultural policy (2025–2028), ICOM definition, concluding synthesis, and full bibliography.",
         toc_res_cta: "Read the research",
         diff_lbl: "What sets the two projects apart", diff_h: "Borrowing the tool vs. circulating memory",
-        diff_kit: "Visitors borrow a means to make (lamp, stencils, guide, Logboek) to create a souvenir at home, then return the kit.",
-        diff_shelf: "Visitors deposit or adopt an object already charged with story (or a narrative) inside a book-box-inspired reciprocity loop.",
-        upload_bar_t: "Local preview for your original files",
-        upload_bar_p: "Every sketch and photo slot maps to its catalogued filename. Upload images from your device to preview them live inside the portfolio.",
-        upload_btn: "+ Upload my images",
+        diff_kit: "Visitors borrow a <strong>means to make</strong> (lamp, stencils, guide, Logboek) to create a souvenir at home, then return the kit.",
+        diff_shelf: "Visitors deposit or adopt an <strong>object already charged with story</strong> (or a narrative) inside a book-box-inspired reciprocity loop.",
         back_toc: "← Contents", kit_kicker: "Journey 01 — Borrowable cultural kit",
-        kit_lead: "Rather than reducing exhibition exits to merchandise, WereldKit extends the museum home: borrow a suitcase, experiment with cyanotype photography (1842, Sir John Herschel & Anna Atkins), log trials in the Logboek, and return the tools.",
+        kit_lead: "Rather than reducing exhibition exits to merchandise, WereldKit extends the museum home: borrow a suitcase, experiment with cyanotype photography (1842, Sir John Herschel & Anna Atkins), log trials in the <em>Logboek</em>, and return the tools.",
         lens_h: "Origin context: LENS exhibition at de Nieuwe Honig",
-        lens_p1: "Opening 22–23 January 2026 through 28 June 2026 (Thu–Sun, 12–5 pm, Waalbandijk 14H, Nijmegen), WereldLab's first photo biennial frees photography from the wall. At the exit, the Reflecting Room offers free coffee, a sofa, artist books, and drawing tables—making WereldKit a natural home extension, alongside cyanotype workshops.",
+        lens_p1: "Opening <strong>22–23 January 2026</strong> through <strong>28 June 2026</strong> (Thu–Sun, 12–5 pm, Waalbandijk 14H, Nijmegen), WereldLab's first photo biennial frees photography from the wall. At the exit, the <strong>Reflecting Room</strong> offers free coffee, a sofa, artist books, and drawing tables—making WereldKit a natural home extension, alongside cyanotype workshops.",
         lens_stat: "archive photographs in dialogue with contemporary works.",
         artists_h: "5 artists & collectives — LENS 2026",
         room_kicker: "Exit scenography", room_h: "Reflecting Room — Original sketches & flow diagram",
@@ -1010,8 +1090,8 @@
         box_kicker: "Suitcase anatomy", box_h: "Kraft packaging design",
         box_p: "Sized around the UV lamp (~24 × 13 × 2 cm): rigid recycled kraft box (~30 × 20 × 8 cm), handle, collective “Crowd” collage on front, cyanotype history on back, and inner envelopes separating pre-coated paper, watercolor sheets, and A+B solutions.",
         inv_h: "Kit inventory (filterable)", f_all: "All", f_ret: "Return", f_keep: "Keep",
-        log_kicker: "Participatory material archive", log_h: "The Logboeken — Sticker sequence (black cutout background)",
-        log_sub: "Strict order preserved: Logboek → Logboek 2 → Logboek 3 → Logboek 4. Each quote keeps original Dutch followed by FR/EN translation.",
+        log_kicker: "Participatory material archive", log_h: "Les Logboek - Field Journal",
+        log_sub: "Overview of how the WereldKit suitcase logbooks are designed and built.",
         kit_iter_kicker: "Evolution of thought & field notes", kit_iter_h: "Mistakes, constraints & wins in WereldKit",
         ki1_t: "Supply delays → Agile pacing", ki1_p: "Targeted for May 3, the prototype followed a late April 20 box order—buying time to refine the standing guide and anchor it in workshops.",
         ki2_t: "Safety trade-off → Immediate access", ki2_p: "Setting aside A+B chemicals initially for pre-coated paper reduced safety friction and reassured families while keeping Prussian blue wonder.",
@@ -1027,12 +1107,14 @@
         sss_sk_kicker: "Source boards", sss_sk_h: "Shelf sketches, storyboards & interface focus",
         ctx_h: "3 real-world contexts at WereldLab", ctx_sub: "Same circulation principle, material intensity tailored to the setting.",
         ctx_b0: "1. Hubbugang (Moluccan)", ctx_b1: "2. Cyanotype Workshops", ctx_b2: "3. LENS Biennial",
-        arch_kicker: "Interface prototype — Fictional shelf archive", arch_h: "Interactive passports & exchange globe",
-        arch_sub: "Search a code (e.g. MUG-NIJ-01), filter by category (including +10 exchanges), toggle anonymity, and flip the passport.",
-        flip_btn: "Flip passport ↻", globe_lbl: "Globe — Exchange bridges",
+        arch_kicker: "Dedicated project website embedded in the internship portfolio", arch_h: "Shared Souvenirs — Earth Globe & Interactive Passport",
+        arch_sub: "Explore the dedicated site inside a desktop browser tab or phone screen: search by code (<span class='font-mono text-ink'>MUG-NIJ-01</span>), filter by category (including <strong>+10 exchanges</strong>), and turn the passport pages.",
+        frame_desktop: "💻 Desktop", frame_mobile: "📱 Phone",
+        mini_site_sub: "WereldLab Nijmegen · Living exchange archive",
+        globe_lbl: "Earth Globe — Exchange Bridges", rot_dir: "Natural West → East rotation",
         leg_origin: "Origin pin", leg_arc: "Bridge arcs", leg_latest: "Latest stop",
-        pass_cover_lbl: "Object Passport • Living Archive", pass_hint: "Flip the passport to read the circulation log",
-        pass_inside: "Interior Pages — Route & usage", anon_lbl: "Anonymous", front_btn: "← Cover",
+        pp_t0: "Cover", pp_t1: "Identity", pp_t2: "Stories & Relays",
+        prev_page: "← Prev page", next_page: "Turn page →", anon_lbl: "Anonymous",
         sss_iter_h: "Evolution, limits & subsidiary questions",
         si1_t: "Logistical sobriety vs. digital novelty", si1_p: "The web archive and passport remain useful as an exhibition/consultation layer, while the physical shelf prioritizes human care and light tracking.",
         si2_t: "Preventing a “dumping ground”", si2_p: "Quotas, two-step verification, and a 10-day window before partner charity handover protect both objects and the museum.",
@@ -1043,12 +1125,25 @@
         pol_h: "Cultural policy & sober economics",
         pol_p: "Facing shrinking public subsidies (decentralized Dutch Cultural Policy Act, International Cultural Policy 2025–2028 centered on “less, longer, again”, reciprocity, and restitution) and ICOM's 2022/2025 non-profit reinvestment mandate, the hybrid museum (Mairesse, Amsellem) pairs free gifting with sober publishing revenue.",
         conc_kicker: "General research conclusion", conc_h: "Beyond commerce vs. culture through circulation",
-        conc_p1: "This six-month internship at WereldLab Nijmegen shows museum shops need not choose between anti-market purism and compulsive retail. Pairing borrowable creative tools (WereldKit) with framed story/object circulation (Shared Souvenirs Shelf) turns the exit into a living co-curation lab.",
+        conc_p1: "This six-month internship at WereldLab Nijmegen shows museum shops need not choose between anti-market purism and compulsive retail. Pairing borrowable creative tools (<strong>WereldKit</strong>) with framed story/object circulation (<strong>Shared Souvenirs Shelf</strong>) turns the exit into a living co-curation lab.",
         conc_p2: "A future museum's sustainability rests not only on preserving fixed artifacts, but on sharing narrative authority, owning real iterations, and letting memory circulate.",
         bib_h: "Reference bibliography",
         footer_note: "Action-research portfolio · Sorbonne Nouvelle / Wereldmuseum"
       }
     };
+
+    function drawingSvg(kind, strokeClass = 'stroke-ink') {
+      if (kind === 'cloth') {
+        return `<svg viewBox="0 0 64 48" class="w-12 h-9 ${strokeClass} fill-none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="10" width="48" height="28" rx="3"/><line x1="8" y1="20" x2="56" y2="20"/><line x1="24" y1="10" x2="24" y2="38"/><line x1="40" y1="10" x2="40" y2="38"/></svg>`;
+      }
+      if (kind === 'print') {
+        return `<svg viewBox="0 0 64 48" class="w-12 h-9 ${strokeClass} fill-none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="6" width="40" height="36" rx="2"/><circle cx="32" cy="21" r="6.5"/><path d="M18 35 Q32 27 46 35"/></svg>`;
+      }
+      if (kind === 'ticket') {
+        return `<svg viewBox="0 0 64 48" class="w-12 h-9 ${strokeClass} fill-none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14 H56 V20 A4 4 0 0 0 56 28 V34 H8 V28 A4 4 0 0 0 8 20 Z"/><line x1="24" y1="14" x2="24" y2="34" stroke-dasharray="2.5 2.5"/></svg>`;
+      }
+      return `<svg viewBox="0 0 64 48" class="w-12 h-9 ${strokeClass} fill-none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14 H44 V32 A8 8 0 0 1 36 40 H22 A8 8 0 0 1 14 32 Z"/><path d="M44 19 H51 A5 5 0 0 1 51 29 H44"/><path d="M24 9 Q26 6 24 4 M32 9 Q34 6 32 4"/></svg>`;
+    }
 
     function setLanguage(lang) {
       currentLang = lang;
@@ -1060,14 +1155,12 @@
         const key = el.getAttribute('data-i18n');
         if (i18n[lang][key]) el.innerHTML = i18n[lang][key];
       });
-
       renderAllVisuals();
     }
 
     function navigate(view) {
       document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
       document.getElementById(`view-${view}`).classList.add('active');
-
       ['home', 'kit', 'shelf', 'research'].forEach(v => {
         const d = document.getElementById(`nav-${v}`);
         const m = document.getElementById(`mnav-${v}`);
@@ -1075,6 +1168,38 @@
         if (m) m.className = v === view ? 'px-3 py-1.5 rounded-md bg-ink text-white font-bold shrink-0' : 'px-3 py-1.5 rounded-md bg-white border border-hairline text-muted shrink-0';
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setFrameMode(mode) {
+      frameMode = mode;
+      const shell = document.getElementById('device-shell');
+      const grid = document.getElementById('device-inner-grid');
+      const cards = document.getElementById('archive-cards');
+      const gCol = document.getElementById('globe-col');
+      const pCol = document.getElementById('passport-col');
+      const dots = document.getElementById('window-dots');
+      const dBtn = document.getElementById('frame-desktop-btn');
+      const mBtn = document.getElementById('frame-mobile-btn');
+
+      if (mode === 'mobile') {
+        shell.className = 'mx-auto transition-all duration-300 max-w-[420px] rounded-[36px] border-[6px] border-ink bg-white shadow-2xl overflow-hidden';
+        grid.className = 'grid grid-cols-1 gap-6 items-start';
+        cards.className = 'grid grid-cols-2 gap-2.5';
+        gCol.className = 'bg-white border border-hairline rounded-2xl p-4 space-y-3 shadow-sm';
+        pCol.className = 'flex flex-col items-center';
+        dots.className = 'hidden';
+        mBtn.className = 'px-3.5 py-1.5 rounded-lg bg-ink text-white font-bold transition';
+        dBtn.className = 'px-3.5 py-1.5 rounded-lg text-muted hover:text-ink transition';
+      } else {
+        shell.className = 'mx-auto transition-all duration-300 w-full rounded-2xl border-2 border-ink bg-white shadow-xl overflow-hidden';
+        grid.className = 'grid lg:grid-cols-12 gap-6 items-start';
+        cards.className = 'grid sm:grid-cols-2 lg:grid-cols-4 gap-3';
+        gCol.className = 'lg:col-span-6 bg-white border border-hairline rounded-2xl p-5 space-y-4 shadow-sm';
+        pCol.className = 'lg:col-span-6 flex flex-col items-center';
+        dots.className = 'flex items-center gap-1.5 shrink-0';
+        dBtn.className = 'px-3.5 py-1.5 rounded-lg bg-ink text-white font-bold transition';
+        mBtn.className = 'px-3.5 py-1.5 rounded-lg text-muted hover:text-ink transition';
+      }
     }
 
     function renderArtists() {
@@ -1133,8 +1258,8 @@
         { id: 'plus10', fr: '+10 échanges', en: '+10 exchanges' }
       ];
       document.getElementById('archive-filter-bar').innerHTML = filters.map(f => `
-        <button onclick="currentArchiveFilter='${f.id}'; renderArchiveFilters(); filterArchive();" class="px-3 py-1 rounded-full text-xs font-mono transition ${
-          currentArchiveFilter === f.id ? 'bg-ink text-white font-bold' : 'bg-paper border border-hairline text-muted hover:text-ink'
+        <button onclick="currentArchiveFilter='${f.id}'; renderArchiveFilters(); filterArchive();" class="px-2.5 py-1 rounded-full text-[11px] font-mono transition ${
+          currentArchiveFilter === f.id ? 'bg-ink text-white font-bold' : 'bg-white border border-hairline text-muted hover:text-ink'
         }">${currentLang === 'fr' ? f.fr : f.en}</button>
       `).join('');
     }
@@ -1146,35 +1271,39 @@
         const qOk = !q || p.code.toLowerCase().includes(q) || p.title_fr.toLowerCase().includes(q) || p.title_en.toLowerCase().includes(q);
         return catOk && qOk;
       });
-
       const container = document.getElementById('archive-cards');
       if (!matches.length) {
         container.innerHTML = `<p class="col-span-full text-xs font-mono text-muted">${currentLang === 'fr' ? 'Aucun passeport correspondant.' : 'No matching passport.'}</p>`;
         return;
       }
       if (!matches.some(m => m.code === currentArchiveCode)) currentArchiveCode = matches[0].code;
-
       container.innerHTML = matches.map(p => `
-        <button onclick="currentArchiveCode='${p.code}'; filterArchive();" class="text-left p-3.5 rounded-xl border transition ${
-          p.code === currentArchiveCode ? 'border-ink bg-paper shadow-sm' : 'border-hairline bg-white hover:border-ink/50'
+        <button onclick="currentArchiveCode='${p.code}'; filterArchive();" class="text-left p-3 rounded-xl border transition ${
+          p.code === currentArchiveCode ? 'border-ink bg-white shadow-sm' : 'border-hairline bg-white/70 hover:border-ink/50'
         }">
           <div class="flex items-center justify-between font-mono text-[11px] mb-1">
             <span class="font-bold text-ink">${p.code}</span>
             <span class="text-nodeLatest font-bold">${p.exchanges}×</span>
           </div>
-          <p class="font-serif text-sm font-bold text-ink">${currentLang === 'fr' ? p.title_fr : p.title_en}</p>
+          <p class="font-serif text-sm font-bold text-ink leading-snug">${currentLang === 'fr' ? p.title_fr : p.title_en}</p>
         </button>
       `).join('');
       renderPassport();
     }
 
-    function flipPassport() {
-      document.getElementById('passport-card').classList.toggle('flipped');
+    function setPassportPage(idx) {
+      passportPage = Math.max(0, Math.min(2, idx));
+      renderPassport();
+    }
+
+    function turnPassportPage(delta) {
+      passportPage = (passportPage + delta + 3) % 3;
+      renderPassport();
     }
 
     function toggleGlobe() {
       globePaused = !globePaused;
-      document.getElementById('globe-rotator').classList.toggle('paused', globePaused);
+      document.getElementById('earth-band').classList.toggle('paused', globePaused);
       document.getElementById('globe-toggle-btn').textContent = globePaused ? 'Play ▶' : 'Pause ⏸';
     }
 
@@ -1182,29 +1311,122 @@
       const p = passports.find(x => x.code === currentArchiveCode) || passports[0];
       const anon = document.getElementById('anon-toggle')?.checked || false;
       const title = currentLang === 'fr' ? p.title_fr : p.title_en;
+      const origin = currentLang === 'fr' ? p.origin_fr : p.origin_en;
+      const sentiment = currentLang === 'fr' ? p.sentiment_fr : p.sentiment_en;
+      const photoMeta = catalogMeta[p.photoKey];
 
-      document.getElementById('pass-code').textContent = p.code;
-      document.getElementById('pass-title').textContent = title;
-      document.getElementById('pass-inner-title').textContent = title;
-      document.getElementById('pass-meta').textContent = `${p.cat.toUpperCase()} • ${p.exchanges} ${currentLang === 'fr' ? 'ÉCHANGES' : 'EXCHANGES'}`;
-      document.getElementById('pass-sentiment').textContent = currentLang === 'fr' ? p.sentiment_fr : p.sentiment_en;
+      [0, 1, 2].forEach(i => {
+        const tab = document.getElementById(`pp-tab-${i}`);
+        if (tab) tab.className = i === passportPage
+          ? 'px-2.5 py-1 rounded bg-kraft text-ink font-bold transition'
+          : 'px-2.5 py-1 rounded text-paper/75 hover:text-white transition';
+      });
+      document.getElementById('pp-indicator').textContent = `${passportPage + 1} / 3`;
 
-      document.getElementById('pass-entries').innerHTML = p.entries.map(e => `
-        <div class="p-3 rounded-lg bg-white border border-hairline">
-          <div class="flex flex-wrap justify-between gap-1 font-mono text-[11px] mb-1">
-            <span class="font-bold text-ink">${e.date}</span>
-            <span class="text-muted">${anon ? e.anon : e.actor}</span>
+      const body = document.getElementById('passport-page-body');
+      body.classList.remove('passport-page-anim');
+      void body.offsetWidth;
+      body.classList.add('passport-page-anim');
+
+      if (passportPage === 0) {
+        body.innerHTML = `
+          <div class="h-full bg-ink text-paper rounded-xl p-6 flex flex-col justify-between text-center border border-kraft/40">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-kraft">
+              <span>${currentLang === 'fr' ? 'Passeport d\'objet' : 'Object Passport'}</span>
+              <span class="px-2 py-0.5 rounded bg-paper text-ink font-bold">${p.code}</span>
+            </div>
+            <div class="space-y-4 my-auto py-6">
+              <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-kraft/90">République du Monde · WereldLab</p>
+              <div class="w-24 h-24 mx-auto rounded-full border-2 border-kraft/80 flex items-center justify-center bg-white/5">
+                ${drawingSvg(p.drawing, 'stroke-kraft')}
+              </div>
+              <h3 class="font-serif text-2xl font-bold leading-snug">${title}</h3>
+              <p class="font-mono text-[11px] uppercase tracking-widest text-kraft">${p.cat.toUpperCase()} • ${p.exchanges} ${currentLang === 'fr' ? 'ÉCHANGES' : 'EXCHANGES'}</p>
+            </div>
+            <div class="pt-3 border-t border-white/15 flex items-center justify-between font-mono text-[10px] text-paper/70">
+              <span>${origin}</span>
+              <button onclick="setPassportPage(1)" class="text-kraft font-bold hover:underline">${currentLang === 'fr' ? 'Ouvrir →' : 'Open →'}</button>
+            </div>
           </div>
-          <p class="text-muted leading-relaxed">${currentLang === 'fr' ? e.text_fr : e.text_en}</p>
-        </div>
-      `).join('');
+        `;
+      } else if (passportPage === 1) {
+        const firstEntry = p.entries[0];
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted border-b border-hairline pb-2">
+              <span>${currentLang === 'fr' ? 'Page 1 · Fiche d\'identité' : 'Page 1 · Identity Sheet'}</span>
+              <span class="font-bold text-ink">${p.code}</span>
+            </div>
 
-      const arcSvg = `<path d="${p.arc}" fill="none" stroke="#E8B923" stroke-width="2.4" stroke-dasharray="4 2.5"/>`;
+            <!-- Disposition passeport classique : Photo à gauche / Nom + dessin minimaliste à droite -->
+            <div class="grid grid-cols-12 gap-3 items-stretch">
+              <div class="col-span-5 aspect-[3/4] rounded-lg overflow-hidden border border-ink/30 bg-white flex items-center justify-center shadow-inner">
+                <img src="${photoMeta.file}" alt="${title}" class="w-full h-full object-cover" onerror="handleImgFallback(this, '${p.photoKey}')">
+                <span class="hidden font-mono text-[9px] text-muted px-2 text-center break-all">${photoMeta.file}</span>
+              </div>
+              <div class="col-span-7 bg-white border border-hairline rounded-lg p-3 flex flex-col justify-between">
+                <div class="flex flex-col items-center text-center gap-1.5 my-auto">
+                  ${drawingSvg(p.drawing, 'stroke-ink')}
+                  <p class="font-serif text-base font-bold text-ink leading-tight">${title}</p>
+                </div>
+                <div class="pt-2 border-t border-hairline text-center font-mono text-[10px] text-kraft font-bold uppercase">
+                  ${p.exchanges} ${currentLang === 'fr' ? 'relais' : 'relays'}
+                </div>
+              </div>
+            </div>
+
+            <!-- Métadonnées en dessous : Date & Provenance -->
+            <dl class="grid grid-cols-2 gap-3 text-xs bg-white border border-hairline rounded-lg p-3">
+              <div>
+                <dt class="font-mono text-[10px] uppercase text-muted">${currentLang === 'fr' ? 'Date d\'entrée' : 'Entry date'}</dt>
+                <dd class="font-mono font-bold text-ink mt-0.5">${p.date}</dd>
+              </div>
+              <div>
+                <dt class="font-mono text-[10px] uppercase text-muted">${currentLang === 'fr' ? 'Provenance' : 'Origin'}</dt>
+                <dd class="font-medium text-ink mt-0.5">${origin}</dd>
+              </div>
+            </dl>
+
+            <!-- Premier récit -->
+            <div class="space-y-1.5">
+              <p class="font-mono text-[10px] uppercase tracking-wider text-kraft font-bold">${currentLang === 'fr' ? 'Histoire initiale' : 'Origin story'}</p>
+              <p class="text-xs text-ink/90 bg-white border border-hairline rounded-lg p-3 leading-relaxed">
+                ${firstEntry ? (currentLang === 'fr' ? firstEntry.text_fr : firstEntry.text_en) : ''}
+              </p>
+            </div>
+          </div>
+          <p class="font-mono text-[10px] text-muted pt-3 border-t border-hairline">${sentiment}</p>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted border-b border-hairline pb-2">
+              <span>${currentLang === 'fr' ? 'Page 2 · Histoires & tampons' : 'Page 2 · Stories & stamps'}</span>
+              <span class="font-bold text-ink">${p.code}</span>
+            </div>
+            <div class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+              ${p.entries.map((e, i) => `
+                <div class="p-3 rounded-lg bg-white border border-hairline text-xs space-y-1">
+                  <div class="flex flex-wrap justify-between gap-1 font-mono text-[10px]">
+                    <span class="font-bold text-ink">#${i + 1} · ${e.date}</span>
+                    <span class="text-kraft font-bold">${anon ? e.anon : e.actor}</span>
+                  </div>
+                  <p class="text-muted leading-relaxed">${currentLang === 'fr' ? e.text_fr : e.text_en}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <p class="font-mono text-[10px] text-muted pt-3 border-t border-hairline">${sentiment}</p>
+        `;
+      }
+
+      // Mise à jour des ponts d'échange sur le globe
+      const arcSvg = `<path d="${p.arc}" fill="none" stroke="#E8B923" stroke-width="2.5" stroke-dasharray="4 2.5"/>`;
       const nodesSvg = p.nodes.map(n => {
         const fill = n.type === 'origin' ? '#D93829' : (n.type === 'latest' ? '#27A67A' : '#1E242B');
         return `
-          <circle cx="${n.x}" cy="${n.y}" r="${n.type === 'latest' ? 6 : 5}" fill="${fill}" stroke="#FFFFFF" stroke-width="1.5"/>
-          <text x="${n.x + 8}" y="${n.y + 3}" font-size="8" font-family="monospace" fill="#1E242B">${n.label}</text>
+          <circle cx="${n.x}" cy="${n.y}" r="${n.type === 'latest' ? 5.5 : 4.5}" fill="${fill}" stroke="#FFFFFF" stroke-width="1.5"/>
+          <text x="${n.x + 7}" y="${n.y + 3}" font-size="8.5" font-family="monospace" font-weight="bold" fill="#1E242B">${n.label}</text>
         `;
       }).join('');
       document.getElementById('globe-routes').innerHTML = arcSvg + nodesSvg;
