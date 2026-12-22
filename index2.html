@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="fr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Borrow – Create – Return | WereldLab Nijmegen — Juliette Escamilla</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,700;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F7F5F0',
+            ink: '#1E242B',
+            muted: '#5A626A',
+            hairline: '#DDD4C5',
+            kraft: '#C8A986',
+            lensBlue: '#0F2B48',
+            lensYellow: '#F5C518',
+            globeSea: '#CFE6F7',
+            globeRelief: '#E7F3FC',
+            nodeOrigin: '#D93829',
+            arcYellow: '#E8B923',
+            nodeLatest: '#27A67A',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #F7F5F0;
+      color: #1E242B;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .view-panel {
+      display: none;
+      animation: panelFade 0.28s ease-out;
+    }
+    .view-panel.active {
+      display: block;
+    }
+    @keyframes panelFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .blueprint-grid {
+      background-color: #FFFFFF;
+      background-image:
+        linear-gradient(to right, rgba(30, 36, 43, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 36, 43, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .sticker-cutout {
+      background: #0B0D10;
+      border: 6px solid #FFFFFF;
+      border-radius: 16px;
+      box-shadow: 0 2px 0 1px rgba(30, 36, 43, 0.14), 0 12px 24px -8px rgba(30, 36, 43, 0.16);
+    }
+    /* Earth prograde rotation (West -> East across front face) */
+    @keyframes earthDrift {
+      from { transform: translateX(0px); }
+      to { transform: translateX(-240px); }
+    }
+    .earth-band {
+      animation: earthDrift 28s linear infinite;
+    }
+    .earth-band.paused {
+      animation-play-state: paused;
+    }
+    .passport-page {
+      animation: pageTurn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes pageTurn {
+      from { opacity: 0; transform: translateX(14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b border-hairline">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <button onclick="navigate('home')" class="text-left group flex items-baseline gap-2.5 min-w-0">
+        <span class="font-serif text-lg sm:text-xl font-bold tracking-tight text-ink">Borrow · Create · Return</span>
+        <span class="hidden sm:inline font-mono text-[11px] uppercase tracking-widest text-muted">WereldLab Nijmegen</span>
+      </button>
+
+      <nav class="hidden md:flex items-center gap-6 text-xs font-mono uppercase tracking-wider">
+        <button id="nav-home" onclick="navigate('home')" class="py-1 border-b-2 border-ink text-ink font-bold transition" data-i18n="nav_home">Sommaire</button>
+        <button id="nav-kit" onclick="navigate('kit')" class="py-1 border-b-2 border-transparent text-muted hover:text-ink transition" data-i18n="nav_kit">01. WereldKit</button>
+        <button id="nav-shelf" onclick="navigate('shelf')" class="py-1 border-b-2 border-transparent text-muted hover:text-ink transition" data-i18n="nav_shelf">02. Souvenirs Shelf</button>
+        <button id="nav-research" onclick="navigate('research')" class="py-1 border-b-2 border-transparent text-muted hover:text-ink transition" data-i18n="nav_research">03. Recherche &amp; Biblio</button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="inline-flex rounded-lg border border-hairline bg-white p-0.5 text-[11px] font-mono">
+          <button id="lang-fr" onclick="setLanguage('fr')" class="px-2.5 py-1 rounded-md bg-ink text-white font-bold transition">FR</button>
+          <button id="lang-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-md text-muted hover:text-ink transition">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex md:hidden border-t border-hairline/70 bg-paper px-3 py-2 gap-2 overflow-x-auto text-[11px] font-mono">
+      <button id="mnav-home" onclick="navigate('home')" class="px-3 py-1.5 rounded-md bg-ink text-white font-bold shrink-0" data-i18n="nav_home">Sommaire</button>
+      <button id="mnav-kit" onclick="navigate('kit')" class="px-3 py-1.5 rounded-md bg-white border border-hairline text-muted shrink-0" data-i18n="nav_kit">01. WereldKit</button>
+      <button id="mnav-shelf" onclick="navigate('shelf')" class="px-3 py-1.5 rounded-md bg-white border border-hairline text-muted shrink-0" data-i18n="nav_shelf">02. Souvenirs Shelf</button>
+      <button id="mnav-research" onclick="navigate('research')" class="px-3 py-1.5 rounded-md bg-white border border-hairline text-muted shrink-0" data-i18n="nav_research">03. Recherche &amp; Biblio</button>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- SOMMAIRE -->
+    <section id="view-home" class="view-panel active">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 space-y-16">
+
+        <div class="grid lg:grid-cols-12 gap-8 items-end border-b border-hairline pb-12">
+          <div class="lg:col-span-8 space-y-5">
+            <div class="inline-flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-muted bg-white border border-hairline px-3 py-1.5 rounded-full">
+              <span>WereldLab Nijmegen</span>
+              <span>•</span>
+              <span>de Nieuwe Honig</span>
+              <span>•</span>
+              <span>02/02/2026 – 28/06/2026</span>
+            </div>
+            <h1 class="font-serif text-4xl sm:text-6xl font-bold tracking-tight text-ink leading-[1.08]" data-i18n="hero_title">
+              Repenser le souvenir muséal par l'emprunt et l'échange.
+            </h1>
+            <p class="text-base sm:text-lg text-muted max-w-2xl leading-relaxed" data-i18n="hero_sub">
+              Portfolio de recherche-action issu d'un stage de six mois au sein du laboratoire expérimental de <strong>Wereldmuseum</strong> (Stichting Nationaal Museum van Wereldculturen), mené en lien avec l'Université Sorbonne Nouvelle (Master Direction de projets culturels).
+            </p>
+          </div>
+          <aside class="lg:col-span-4 bg-white border border-hairline rounded-2xl p-6 space-y-3 shadow-sm">
+            <span class="font-mono text-[11px] uppercase tracking-widest text-kraft font-bold block" data-i18n="meta_lbl">Cadre institutionnel</span>
+            <p class="font-serif text-lg font-bold text-ink">Juliette Escamilla</p>
+            <p class="text-xs text-muted leading-relaxed" data-i18n="meta_desc">
+              Licence Études culturelles internationales (Radboud / Sorbonne Nouvelle) → Master Direction de projets culturels (Paris). Référent terrain : Thijs van Beusekom.
+            </p>
+            <div class="pt-2 border-t border-hairline flex flex-wrap gap-1.5 font-mono text-[10px] text-muted">
+              <span class="px-2 py-0.5 rounded bg-paper border border-hairline">Waalbandijk 14H</span>
+              <span class="px-2 py-0.5 rounded bg-paper border border-hairline">FR / EN</span>
+              <span class="px-2 py-0.5 rounded bg-paper border border-hairline">NL Logboeken</span>
+            </div>
+          </aside>
+        </div>
+
+        <div class="space-y-6">
+          <div class="flex items-baseline justify-between">
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="toc_h">Sommaire — Choisir un parcours</h2>
+            <span class="font-mono text-xs text-muted" data-i18n="toc_hint">Deux dispositifs distincts + cadre critique</span>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-6">
+            <article onclick="navigate('kit')" class="cursor-pointer bg-white border border-hairline hover:border-ink rounded-2xl p-7 flex flex-col justify-between transition shadow-sm group">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between font-mono text-xs">
+                  <span class="font-bold text-ink">PARCOURS 01</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-paper border border-hairline text-muted">Reflecting Room</span>
+                </div>
+                <h3 class="font-serif text-2xl font-bold text-ink group-hover:underline">WereldKit — Cyanotype Edition</h3>
+                <p class="text-sm text-muted leading-relaxed" data-i18n="toc_kit_p">
+                  Une mallette créative à emprunter, expérimenter chez soi et rapporter. Née de la biennale photo <strong>LENS 2026</strong> et prolongée par des carnets collectifs (<em>Logboek</em>).
+                </p>
+              </div>
+              <div class="mt-8 pt-4 border-t border-hairline flex items-center justify-between font-mono text-xs text-ink font-bold">
+                <span data-i18n="toc_kit_cta">Ouvrir la mallette</span>
+                <span class="transition-transform group-hover:translate-x-1">→</span>
+              </div>
+            </article>
+
+            <article onclick="navigate('shelf')" class="cursor-pointer bg-white border border-hairline hover:border-ink rounded-2xl p-7 flex flex-col justify-between transition shadow-sm group">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between font-mono text-xs">
+                  <span class="font-bold text-ink">PARCOURS 02</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-paper border border-hairline text-muted">Don &amp; Récits</span>
+                </div>
+                <h3 class="font-serif text-2xl font-bold text-ink group-hover:underline">Shared Souvenirs Shelf</h3>
+                <p class="text-sm text-muted leading-relaxed" data-i18n="toc_shelf_p">
+                  Une étagère participative qui remplace l'achat compulsif par la circulation de récits. Évolution d'un passeport numérique (V1) vers une étagère sobre en deux zones (V2) et archive interactive.
+                </p>
+              </div>
+              <div class="mt-8 pt-4 border-t border-hairline flex items-center justify-between font-mono text-xs text-ink font-bold">
+                <span data-i18n="toc_shelf_cta">Explorer l'étagère</span>
+                <span class="transition-transform group-hover:translate-x-1">→</span>
+              </div>
+            </article>
+
+            <article onclick="navigate('research')" class="cursor-pointer bg-white border border-hairline hover:border-ink rounded-2xl p-7 flex flex-col justify-between transition shadow-sm group">
+              <div class="space-y-4">
+                <div class="flex items-center justify-between font-mono text-xs">
+                  <span class="font-bold text-ink">PARCOURS 03</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-paper border border-hairline text-muted">Cadre &amp; Biblio</span>
+                </div>
+                <h3 class="font-serif text-2xl font-bold text-ink group-hover:underline" data-i18n="toc_res_t">Recherche, Politiques &amp; Conclusion</h3>
+                <p class="text-sm text-muted leading-relaxed" data-i18n="toc_res_p">
+                  Diagnostic économique des boutiques muséales, politiques culturelles néerlandaises (2025–2028), définition ICOM, synthèse conclusive et bibliographie complète.
+                </p>
+              </div>
+              <div class="mt-8 pt-4 border-t border-hairline flex items-center justify-between font-mono text-xs text-ink font-bold">
+                <span data-i18n="toc_res_cta">Lire la recherche</span>
+                <span class="transition-transform group-hover:translate-x-1">→</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 grid md:grid-cols-2 gap-6">
+          <div>
+            <span class="font-mono text-[11px] uppercase tracking-widest text-kraft font-bold block mb-1" data-i18n="diff_lbl">Ce qui distingue les deux dispositifs</span>
+            <h3 class="font-serif text-xl font-bold text-ink" data-i18n="diff_h">Emprunter l'outil vs. faire circuler la mémoire</h3>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-4 text-sm">
+            <div class="p-4 rounded-xl bg-paper border border-hairline">
+              <p class="font-mono text-xs font-bold text-ink mb-1">WereldKit</p>
+              <p class="text-muted text-xs leading-relaxed" data-i18n="diff_kit">On emprunte un <strong>moyen de faire</strong> (lampe, pochoirs, guide, Logboek) pour fabriquer son propre souvenir à domicile, puis on rapporte l'équipement.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-paper border border-hairline">
+              <p class="font-mono text-xs font-bold text-ink mb-1">Shared Souvenirs Shelf</p>
+              <p class="text-muted text-xs leading-relaxed" data-i18n="diff_shelf">On dépose ou adopte un <strong>objet déjà chargé d'histoire</strong> (ou un récit) dans un circuit de réciprocité inspiré des boîtes à livres.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARCOURS 01 : WERELDKIT -->
+    <section id="view-kit" class="view-panel">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
+
+        <div class="space-y-4 border-b border-hairline pb-8">
+          <button onclick="navigate('home')" class="font-mono text-xs uppercase tracking-wider text-muted hover:text-ink" data-i18n="back_toc">← Sommaire</button>
+          <span class="block font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="kit_kicker">Parcours 01 — Mallette culturelle à l'emprunt</span>
+          <h1 class="font-serif text-4xl sm:text-5xl font-bold text-ink">WereldKit — Cyanotype Edition</h1>
+          <p class="text-base sm:text-lg text-muted max-w-3xl leading-relaxed" data-i18n="kit_lead">
+            Plutôt que de réduire la sortie d'exposition à l'achat d'un objet dérivé, le WereldKit prolonge l'expérience muséale à domicile : emprunter une mallette, expérimenter la photographie au cyanotype (1842, Sir John Herschel &amp; Anna Atkins), consigner ses essais dans le <em>Logboek</em>, puis rapporter le matériel.
+          </p>
+        </div>
+
+        <div class="bg-lensBlue text-white rounded-2xl p-6 sm:p-10 border-2 border-lensYellow shadow-md space-y-8">
+          <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 border-b border-white/15 pb-6">
+            <div class="space-y-2 max-w-3xl">
+              <span class="inline-block bg-lensYellow text-lensBlue font-mono text-[11px] font-bold uppercase tracking-widest px-3 py-1 rounded">
+                LENS Biennale 2026 • CROWDS
+              </span>
+              <h2 class="font-serif text-2xl sm:text-4xl font-bold pt-1" data-i18n="lens_h">
+                Contexte de naissance : l'exposition LENS à de Nieuwe Honig
+              </h2>
+              <p class="text-sm sm:text-base text-blue-100 leading-relaxed" data-i18n="lens_p1">
+                Inaugurée le <strong>22–23 janvier 2026</strong> jusqu'au <strong>28 juin 2026</strong> (jeudi–dimanche, 12h–17h, Waalbandijk 14H, Nimègue), la première biennale photo de WereldLab libère la photographie du mur. À la sortie, la <strong>Reflecting Room</strong> offre un temps de pause avec café gratuit, canapé, livres d'artistes et table de dessin : le WereldKit en est le prolongement logique à la maison, complété par des ateliers cyanotype.
+              </p>
+            </div>
+            <div class="bg-white/10 border border-lensYellow/50 rounded-xl p-4 font-mono text-xs space-y-1 shrink-0">
+              <p class="text-lensYellow font-bold">700 000</p>
+              <p class="text-blue-100" data-i18n="lens_stat">photographies d'archive dialoguant avec les œuvres contemporaines.</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-mono text-xs uppercase tracking-widest text-lensYellow font-bold" data-i18n="artists_h">5 artistes &amp; collectifs — LENS 2026</h3>
+              <div class="flex flex-wrap gap-1.5" id="artist-tabs"></div>
+            </div>
+            <div id="artist-card" class="bg-white/5 border border-white/15 rounded-xl p-5 sm:p-6"></div>
+          </div>
+        </div>
+
+        <div class="space-y-5">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-muted" data-i18n="room_kicker">Scénographie de sortie</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="room_h">La Reflecting Room — Croquis originaux &amp; lecture de flux</h2>
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-6 items-stretch">
+            <div class="lg:col-span-8 bg-white border border-hairline rounded-2xl p-5 shadow-sm">
+              <div class="grid sm:grid-cols-3 gap-4" id="room-slots"></div>
+            </div>
+            <div class="lg:col-span-4 blueprint-grid border border-hairline rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+              <div class="space-y-3">
+                <span class="font-mono text-[11px] uppercase tracking-wider text-kraft font-bold block" data-i18n="svg_room_lbl">Schéma simplifié du parcours</span>
+                <svg viewBox="0 0 320 230" class="w-full h-auto rounded-lg border border-hairline bg-white" role="img" aria-label="Simplified Reflecting Room flow">
+                  <rect x="14" y="14" width="292" height="202" rx="10" fill="#F7F5F0" stroke="#1E242B" stroke-width="1.4"/>
+                  <rect x="28" y="34" width="76" height="44" rx="6" fill="#FFFFFF" stroke="#1E242B" stroke-width="1.2"/>
+                  <text x="66" y="54" text-anchor="middle" font-size="10" font-family="monospace" font-weight="bold" fill="#1E242B">EXIT LENS</text>
+                  <text x="66" y="68" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#5A626A">Décompression</text>
+                  <rect x="122" y="34" width="170" height="58" rx="6" fill="#FFFFFF" stroke="#C8A986" stroke-width="1.4"/>
+                  <text x="207" y="55" text-anchor="middle" font-size="10" font-family="monospace" font-weight="bold" fill="#1E242B">SOFA · CAFÉ · LIVRES</text>
+                  <text x="207" y="72" text-anchor="middle" font-size="8.5" font-family="sans-serif" fill="#5A626A">Lecture &amp; réflexion lente</text>
+                  <rect x="28" y="114" width="126" height="82" rx="6" fill="#FFFFFF" stroke="#1E242B" stroke-width="1.2"/>
+                  <text x="91" y="142" text-anchor="middle" font-size="10" font-family="monospace" font-weight="bold" fill="#1E242B">DOODLES TIME</text>
+                  <text x="91" y="160" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#5A626A">Ciseaux, collages, stickers</text>
+                  <text x="91" y="175" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#5A626A">Ateliers cyanotype</text>
+                  <rect x="172" y="114" width="120" height="82" rx="6" fill="#1E242B"/>
+                  <text x="232" y="145" text-anchor="middle" font-size="10" font-family="monospace" font-weight="bold" fill="#F7F5F0">WERELDKIT</text>
+                  <text x="232" y="163" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#DDD4C5">Borrow · Create · Return</text>
+                  <text x="232" y="178" text-anchor="middle" font-size="8" font-family="sans-serif" fill="#C8A986">Logboek &amp; lampes UV</text>
+                  <path d="M104,56 L122,56" stroke="#1E242B" stroke-width="1.4"/>
+                  <path d="M207,92 L207,104 L91,104 L91,114" fill="none" stroke="#1E242B" stroke-width="1.2"/>
+                  <path d="M154,155 L172,155" stroke="#1E242B" stroke-width="1.4"/>
+                </svg>
+              </div>
+              <p class="text-xs text-muted mt-3 leading-relaxed" data-i18n="svg_room_note">
+                Lecture combinée : vos carnets révèlent l'espace réel ; ce schéma isole la fonction de chaque pôle.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="grid lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-5 space-y-3">
+              <span class="font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="box_kicker">Anatomie de la mallette</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="box_h">Conception du packaging kraft</h2>
+              <p class="text-sm text-muted leading-relaxed" data-i18n="box_p">
+                Dimensions prévues autour de la lampe UV (~24 × 13 × 2 cm) : boîte recyclée rigide (env. 30 × 20 × 8 cm), poignée de transport, collage collectif « Crowd » en façade, historique du cyanotype au dos et enveloppes internes séparant papiers pré-sensibilisés, aquarelle et solutions A+B.
+              </p>
+              <div id="slot-box" class="pt-2"></div>
+            </div>
+
+            <div class="lg:col-span-7 blueprint-grid border border-hairline rounded-xl p-5 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold uppercase tracking-wider text-ink" data-i18n="inv_h">Inventaire de la mallette (filtrable)</span>
+                <div class="flex gap-1.5 font-mono text-[11px]">
+                  <button onclick="filterKit('all')" id="kbtn-all" class="px-2.5 py-1 rounded bg-ink text-white font-bold" data-i18n="f_all">Tout</button>
+                  <button onclick="filterKit('return')" id="kbtn-return" class="px-2.5 py-1 rounded bg-white border border-hairline text-muted" data-i18n="f_ret">À rapporter</button>
+                  <button onclick="filterKit('keep')" id="kbtn-keep" class="px-2.5 py-1 rounded bg-white border border-hairline text-muted" data-i18n="f_keep">À garder</button>
+                </div>
+              </div>
+              <div id="kit-items-grid" class="grid sm:grid-cols-2 gap-3 text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LOGBOEK SECTION -->
+        <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="space-y-1.5">
+            <span class="font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="log_kicker">Archive matérielle participative</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="log_h">Les Logboek - Journal de bord</h2>
+            <p class="text-sm text-muted max-w-3xl" data-i18n="log_sub">
+              Aperçu de la construction des journaux de bord des mallettes WereldKit.
+            </p>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5" id="logbook-slots"></div>
+          <div class="grid md:grid-cols-2 gap-4 pt-4 border-t border-hairline" id="logbook-quotes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARCOURS 02 : SHARED SOUVENIRS SHELF -->
+    <section id="view-shelf" class="view-panel">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
+
+        <div class="space-y-4 border-b border-hairline pb-8">
+          <button onclick="navigate('home')" class="font-mono text-xs uppercase tracking-wider text-muted hover:text-ink" data-i18n="back_toc">← Sommaire</button>
+          <span class="block font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="shelf_kicker">Parcours 02 — Étagère participative &amp; circulation de récits</span>
+          <h1 class="font-serif text-4xl sm:text-5xl font-bold text-ink">Shared Souvenirs Shelf</h1>
+          <p class="text-base sm:text-lg text-muted max-w-3xl leading-relaxed" data-i18n="shelf_lead">
+            Inspiré des boîtes à livres (où près de 30 % des usagers deviennent donneurs), de la réciprocité décrite par Marcel Mauss et de la glocalisation de Roland Robertson, le dispositif fait circuler des objets chargés d'histoires plutôt que de vendre des bibelots standardisés.
+          </p>
+        </div>
+
+        <div class="space-y-5">
+          <div>
+            <span class="font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="sss_sk_kicker">Carnets d'origine</span>
+            <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="sss_sk_h">Croquis de l'étagère, BD explicatives &amp; interface</h2>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5" id="sss-slots"></div>
+        </div>
+
+        <!-- EMBEDDED DEDICATED PROJECT BROWSER / PHONE FRAME -->
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span class="font-mono text-xs uppercase tracking-widest text-kraft font-bold block" data-i18n="arch_kicker">Site dédié intégré à la présentation du stage</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="arch_h">Shared Souvenirs — Globe &amp; Passeport</h2>
+            </div>
+            <div class="inline-flex rounded-lg border border-hairline bg-white p-1 text-xs font-mono">
+              <button id="frame-desktop-btn" onclick="setFrameMode('desktop')" class="px-3 py-1.5 rounded-md bg-ink text-white font-bold" data-i18n="frame_desktop">Ordinateur</button>
+              <button id="frame-mobile-btn" onclick="setFrameMode('mobile')" class="px-3 py-1.5 rounded-md text-muted hover:text-ink" data-i18n="frame_mobile">Téléphone</button>
+            </div>
+          </div>
+
+          <div id="device-shell" class="mx-auto transition-all duration-300 w-full rounded-2xl border-2 border-ink bg-white shadow-lg overflow-hidden">
+            <!-- Browser / Tab bar -->
+            <div class="bg-paper border-b border-hairline px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-nodeOrigin inline-block"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-arcYellow inline-block"></span>
+                <span class="w-2.5 h-2.5 rounded-full bg-nodeLatest inline-block"></span>
+                <span class="ml-2 px-3 py-0.5 rounded-md bg-white border border-hairline font-mono text-[11px] text-ink">
+                  shared-souvenirs.wereldlab.org
+                </span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="archive-search" type="text" oninput="filterArchive()" placeholder="MUG-NIJ-01..."
+                  class="px-2.5 py-1 text-xs font-mono bg-white border border-hairline rounded-md text-ink focus:outline-none focus:border-ink w-36">
+                <label class="flex items-center gap-1.5 text-[11px] font-mono cursor-pointer bg-white border border-hairline px-2.5 py-1 rounded-md">
+                  <input id="anon-toggle" type="checkbox" onchange="renderPassport()" class="accent-ink">
+                  <span data-i18n="anon_lbl">Anonymat</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="p-5 sm:p-7 space-y-6 bg-paper/40">
+              <div class="flex flex-wrap gap-2" id="archive-filter-bar"></div>
+              <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3" id="archive-cards"></div>
+
+              <div id="device-inner-grid" class="grid lg:grid-cols-12 gap-6 items-start">
+                <!-- EARTH GLOBE (Prograde West -> East) -->
+                <div class="lg:col-span-6 bg-white border border-hairline rounded-xl p-5 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="font-mono text-[11px] uppercase tracking-wider font-bold text-ink" data-i18n="globe_lbl">Globe terrestre — Ponts d'échange</span>
+                    <button id="globe-toggle-btn" onclick="toggleGlobe()" class="text-[11px] font-mono bg-paper border border-hairline px-2.5 py-0.5 rounded text-ink hover:border-ink">
+                      Pause ⏸
+                    </button>
+                  </div>
+
+                  <div class="relative mx-auto w-full max-w-[290px] aspect-square rounded-full overflow-hidden border-2 border-[#8FB8D8] bg-globeSea shadow-inner">
+                    <svg viewBox="0 0 260 260" class="w-full h-full" role="img" aria-label="Minimalist Earth globe rotating West to East">
+                      <defs>
+                        <clipPath id="earthClip">
+                          <circle cx="130" cy="130" r="124"/>
+                        </clipPath>
+                      </defs>
+                      <g clip-path="url(#earthClip)">
+                        <!-- Prograde continents band (West -> East drift) -->
+                        <g id="earth-band" class="earth-band">
+                          <!-- Copy A -->
+                          <g fill="#E7F3FC" stroke="#8FB8D8" stroke-width="1.1">
+                            <!-- Americas -->
+                            <path d="M22,68 Q44,58 64,72 Q58,96 46,108 L34,102 Z"/>
+                            <path d="M48,118 Q64,122 68,148 Q60,182 48,196 Q40,168 42,138 Z"/>
+                            <!-- Europe & Africa -->
+                            <path d="M104,66 Q122,62 132,74 Q124,90 108,88 Z"/>
+                            <path d="M104,98 Q128,96 142,118 Q138,158 122,184 Q108,162 102,126 Z"/>
+                            <!-- Asia & Oceania -->
+                            <path d="M142,68 Q182,62 214,82 Q206,114 176,122 Q152,114 142,88 Z"/>
+                            <path d="M188,154 Q212,152 220,170 Q204,184 186,174 Z"/>
+                          </g>
+                          <!-- Copy B (seamless loop) -->
+                          <g transform="translate(240,0)" fill="#E7F3FC" stroke="#8FB8D8" stroke-width="1.1">
+                            <path d="M22,68 Q44,58 64,72 Q58,96 46,108 L34,102 Z"/>
+                            <path d="M48,118 Q64,122 68,148 Q60,182 48,196 Q40,168 42,138 Z"/>
+                            <path d="M104,66 Q122,62 132,74 Q124,90 108,88 Z"/>
+                            <path d="M104,98 Q128,96 142,118 Q138,158 122,184 Q108,162 102,126 Z"/>
+                            <path d="M142,68 Q182,62 214,82 Q206,114 176,122 Q152,114 142,88 Z"/>
+                            <path d="M188,154 Q212,152 220,170 Q204,184 186,174 Z"/>
+                          </g>
+                        </g>
+                        <!-- Subtle meridians & equator -->
+                        <ellipse cx="130" cy="130" rx="124" ry="52" fill="none" stroke="#9AC2DF" stroke-width="0.7" stroke-dasharray="3 3"/>
+                        <ellipse cx="130" cy="130" rx="64" ry="124" fill="none" stroke="#9AC2DF" stroke-width="0.7" stroke-dasharray="3 3"/>
+                        <g id="globe-routes"></g>
+                      </g>
+                    </svg>
+                  </div>
+
+                  <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-mono text-muted">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-nodeOrigin inline-block"></span><span data-i18n="leg_origin">Point initial</span></span>
+                    <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-arcYellow inline-block"></span><span data-i18n="leg_arc">Traits-ponts</span></span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-nodeLatest inline-block"></span><span data-i18n="leg_latest">Dernier échange</span></span>
+                    <span class="text-ink/70" data-i18n="rot_dir">Rotation O → E</span>
+                  </div>
+                </div>
+
+                <!-- PORTRAIT PASSPORT WITH PAGE-TURNING -->
+                <div class="lg:col-span-6 flex flex-col items-center space-y-3">
+                  <div class="w-full max-w-[390px] bg-paper border-2 border-ink rounded-2xl shadow-md overflow-hidden flex flex-col min-h-[520px]">
+                    <!-- Page Tabs -->
+                    <div class="bg-ink text-paper px-3 py-2 flex items-center justify-between gap-1 text-[10px] font-mono">
+                      <button onclick="setPassportPage(0)" id="pp-tab-0" class="px-2 py-0.5 rounded bg-kraft text-ink font-bold">0. Couv.</button>
+                      <button onclick="setPassportPage(1)" id="pp-tab-1" class="px-2 py-0.5 rounded text-paper/75 hover:text-white">1. Identité</button>
+                      <button onclick="setPassportPage(2)" id="pp-tab-2" class="px-2 py-0.5 rounded text-paper/75 hover:text-white">2. Récits</button>
+                    </div>
+
+                    <!-- Page Content -->
+                    <div id="passport-page-body" class="passport-page flex-1 p-5 flex flex-col justify-between"></div>
+
+                    <!-- Page Turner Controls -->
+                    <div class="border-t border-hairline bg-white px-4 py-2.5 flex items-center justify-between text-xs font-mono">
+                      <button onclick="turnPassportPage(-1)" class="px-3 py-1 rounded border border-hairline text-ink hover:bg-paper" data-i18n="prev_page">← Page préc.</button>
+                      <span id="pp-indicator" class="text-[11px] text-muted">1 / 3</span>
+                      <button onclick="turnPassportPage(1)" class="px-3 py-1 rounded bg-ink text-white font-bold hover:opacity-90" data-i18n="next_page">Page suiv. →</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARCOURS 03 : RECHERCHE -->
+    <section id="view-research" class="view-panel">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-14">
+        <div class="space-y-4 border-b border-hairline pb-8">
+          <button onclick="navigate('home')" class="font-mono text-xs uppercase tracking-wider text-muted hover:text-ink" data-i18n="back_toc">← Sommaire</button>
+          <span class="block font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="res_kicker">Parcours 03 — Cadre théorique, gouvernance &amp; conclusion</span>
+          <h1 class="font-serif text-4xl sm:text-5xl font-bold text-ink" data-i18n="res_h">Recherche, Politique culturelle &amp; Bibliographie</h1>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" id="theory-grid"></div>
+        <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-4">
+          <h2 class="font-serif text-2xl font-bold text-ink" data-i18n="bib_h">Bibliographie de référence</h2>
+          <ul id="bib-list" class="grid md:grid-cols-2 gap-3 text-xs text-muted leading-relaxed"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-hairline bg-paper py-8 text-xs font-mono text-muted">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <span>Juliette Escamilla — WereldLab Nijmegen (02/02/2026 – 28/06/2026)</span>
+      <span data-i18n="footer_note">Portfolio de recherche-action · Sorbonne Nouvelle / Wereldmuseum</span>
+    </div>
+  </footer>
+
+  <script>
+    const catalogMeta = {
+      room1: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (1)_2.jpeg', label: 'Reflecting Room — Perspective' },
+      room2: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (2)_2.jpeg', label: 'Reflecting Room — Thé & stickers' },
+      room3: { file: 'WhatsApp Image 2026-03-02 at 15.55.17_2.jpeg', label: 'Reflecting Room — Flux Exit & Kit' },
+      box:   { file: 'carboard dessin box_2.png', label: 'Boîte kraft — Schéma BACK / OPEN' },
+      lb1:   { file: 'logboek_2.jpeg', label: 'Logboek (1/4)' },
+      lb2:   { file: 'logboek 2_2.jpeg', label: 'Logboek 2 (2/4)' },
+      lb3:   { file: 'Logbeok 3_2.jpeg.jpg', label: 'Logboek 3 (3/4)' },
+      lb4:   { file: 'Logboek 4_2.jpeg.jpg', label: 'Logboek 4 (4/4)' },
+      sss1:  { file: 'SSS BD 1_2.jpeg', label: 'SSS BD 1 — Dépôt & vérif' },
+      sss2:  { file: 'SSS BD 2_2.jpeg', label: 'SSS BD 2 — Adoption & passeport' },
+      sss3:  { file: 'croquis SSS pt2_2.jpg', label: 'Croquis SSS pt2 — Thrift Corner' },
+      sss4:  { file: 'Croquis SSS pt3_2.jpg', label: 'Croquis SSS pt3 — Registration' },
+      sss5:  { file: 'croquis SSS_2.jpg', label: 'Croquis SSS — Focus passeport' }
+    };
+
+    const artists = [
+      { name: "Graeme Arendse", origin: "Afrique du Sud", work: "Rythmes du tambour goema, souffle et cadences physiques de foules dansantes." },
+      { name: "Miyarrka Media", origin: "Australie", work: "Réseaux d'intimité numérique, selfies, messages vidéo et liens ancestraux." },
+      { name: "Michelle Piergoelam", origin: "Diaspora surinamaise", work: "Écologie spirituelle et interventions photographiques reliant les foules invisibles." },
+      { name: "Samaa Alu Allaban", origin: "Palestinienne-jordanienne", work: "Collages de tables, cuisines et repas partagés préservant la mémoire collective." },
+      { name: "Tarrah Krajnak", origin: "Péruvienne-américaine", work: "Performance, archives féministes et projections de manifestations à Lima (1979)." }
+    ];
+
+    const kitInventory = [
+      { name: "Lampe UV (24 × 13 × 2 cm)", type: "return" },
+      { name: "Pince col-de-cygne", type: "return" },
+      { name: "Plaque de verre, bol & pinceaux", type: "return" },
+      { name: "Pochoirs foules & tissus", type: "return" },
+      { name: "Logboek collectif", type: "return" },
+      { name: "Tirages cyanotypes & stickers", type: "keep" }
+    ];
+
+    const logbookCards = [
+      { key: 'lb1', cap: '1. Couvertures kraft & toile de jute.' },
+      { key: 'lb2', cap: '2. Accueil & consignes de fabrication.' },
+      { key: 'lb3', cap: '3. Essais foules & boule à facettes.' },
+      { key: 'lb4', cap: '4. Retour du 7 juin 2026.' }
+    ];
+
+    const logbookExcerpts = [
+      {
+        nl: "Hoi allemaal! Vandaag heb ik geëxperimenteerd met 'de menigte'.",
+        fr: "Salut tout le monde ! Aujourd'hui j'ai expérimenté avec « la foule ».",
+        en: "Hi everyone! Today I experimented with ‘the crowd’.",
+        src: "Juliette — Logboek (11/05/2026)"
+      },
+      {
+        nl: "7 juni 2026 — Leuk hoor! Bloemetje zonder glasplaat.",
+        fr: "7 juin 2026 — Trop chouette ! Petite fleur sans plaque de verre.",
+        en: "June 7, 2026 — So fun! Little flower without glass.",
+        src: "Huib, Rana & Marianne — Logboek 4"
+      }
+    ];
+
+    const passports = [
+      {
+        code: "MUG-NIJ-01",
+        cat: "souvenir",
+        exchanges: 3,
+        photoKey: "sss5",
+        title: "Mug « I ♥ Nijmegen »",
+        origin: "Nimègue, Pays-Bas",
+        date: "22/06/2026",
+        drawing: "mug",
+        sentiment: "Faible valeur monétaire • Grande valeur sentimentale",
+        arc: "M122,82 Q132,126 98,148",
+        nodes: [
+          { label: "Nijmegen", x: 122, y: 82, type: "origin" },
+          { label: "Andalousie", x: 98, y: 148, type: "latest" }
+        ],
+        entries: [
+          { date: "22/06/2026", actor: "Juliette Escamilla (FR)", anon: "Donneur·se #1", text: "Dépôt — Acquis lors d'Erasmus 2025–2026 et utilisé pendant le stage au WereldLab." },
+          { date: "28/06/2026", actor: "Francisco Mendez (ES)", anon: "Adopteur·rice #2", text: "Adoption — Emmené partout jusqu'en août." },
+          { date: "30/08/2026", actor: "Francisco Mendez (ES)", anon: "Redépôt #3", text: "Redépôt — Matins au bord d'une plage andalouse, prêt pour un nouveau relais." }
+        ]
+      },
+      {
+        code: "MOL-AMB-12",
+        cat: "rites",
+        exchanges: 12,
+        photoKey: "sss1",
+        title: "Nappe de repas familial",
+        origin: "Ambon / Rotterdam",
+        date: "14/03/2026",
+        drawing: "cloth",
+        sentiment: "Zone 1 contemplative • Mémoire diasporique",
+        arc: "M188,152 Q156,82 122,82",
+        nodes: [
+          { label: "Ambon", x: 188, y: 152, type: "origin" },
+          { label: "Nijmegen", x: 122, y: 82, type: "latest" }
+        ],
+        entries: [
+          { date: "14/03/2026", actor: "Famille Pattinama", anon: "Donneur·se communautaire", text: "Récit transgénérationnel conservé sur l'étagère sans retrait matériel." }
+        ]
+      },
+      {
+        code: "LEN-ERR-14",
+        cat: "cultural",
+        exchanges: 14,
+        photoKey: "lb3",
+        title: "Épreuve « ratée » LENS",
+        origin: "Nimègue, Pays-Bas",
+        date: "22/01/2026",
+        drawing: "print",
+        sentiment: "Don d'artiste • Archive aérienne",
+        arc: "M122,82 Q108,116 94,132",
+        nodes: [
+          { label: "Nijmegen", x: 122, y: 82, type: "origin" },
+          { label: "Lisbonne", x: 94, y: 132, type: "latest" }
+        ],
+        entries: [
+          { date: "22/01/2026", actor: "Artiste invité LENS", anon: "Artiste anonyme", text: "Tirage de foule écarté de l'accrochage, offert au vernissage contre un mot." }
+        ]
+      }
+    ];
+
+    const theoryPillars = [
+      { author: "Mauss & Robertson", focus: "Don / contre-don & glocalisation", note: "Réciprocité non marchande et ancrage local d'objets situés." },
+      { author: "Mairesse & Amsellem", focus: "Musée hybride", note: "Troisième voie du don face à l'érosion des subventions." },
+      { author: "Mirck & Gauzente", focus: "Art lending", note: "L'emprunt crée une propriété psychologique sans encombrement." }
+    ];
+
+    const bibliography = [
+      "Mauss, M. (1923–1924). Essai sur le don.",
+      "Mairesse, F. (2017). Le musée hybride.",
+      "Mirck, S. (2020). Art lending in the Netherlands.",
+      "ICOM (2022 / 2025). Définition du musée."
+    ];
+
+    let currentLang = 'fr';
+    let currentArtist = 0;
+    let currentKitFilter = 'all';
+    let currentArchiveCode = 'MUG-NIJ-01';
+    let currentArchiveFilter = 'all';
+    let passportPage = 0;
+    let globePaused = false;
+    let frameMode = 'desktop';
+
+    function drawingSvg(kind) {
+      if (kind === 'cloth') {
+        return `<svg viewBox="0 0 64 48" class="w-12 h-9 stroke-ink fill-none" stroke-width="1.6"><rect x="8" y="10" width="48" height="28" rx="3"/><line x1="8" y1="20" x2="56" y2="20"/><line x1="24" y1="10" x2="24" y2="38"/></svg>`;
+      }
+      if (kind === 'print') {
+        return `<svg viewBox="0 0 64 48" class="w-12 h-9 stroke-ink fill-none" stroke-width="1.6"><rect x="12" y="6" width="40" height="36" rx="2"/><circle cx="32" cy="22" r="7"/><path d="M18 36 L46 36"/></svg>`;
+      }
+      return `<svg viewBox="0 0 64 48" class="w-12 h-9 stroke-ink fill-none" stroke-width="1.6"><path d="M14 14 H44 V32 A8 8 0 0 1 36 40 H22 A8 8 0 0 1 14 32 Z"/><path d="M44 19 H51 A5 5 0 0 1 51 29 H44"/></svg>`;
+    }
+
+    function renderSlotCard(key, caption, isSticker = false) {
+      const meta = catalogMeta[key];
+      return `
+        <figure class="space-y-2">
+          <div class="relative aspect-[4/3] w-full rounded-lg overflow-hidden border border-hairline flex items-center justify-center ${isSticker ? 'bg-[#0B0D10]' : 'bg-paper'}">
+            <img src="${meta.file}" alt="${meta.label}" class="w-full h-full object-contain" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+            <div class="hidden text-center p-3 space-y-1">
+              <p class="font-mono text-[10px] font-bold ${isSticker ? 'text-white' : 'text-ink'}">${meta.label}</p>
+              <p class="font-mono text-[9px] ${isSticker ? 'text-white/70' : 'text-muted'} break-all">${meta.file}</p>
+            </div>
+          </div>
+          <figcaption class="text-[11px] text-muted leading-snug">${caption}</figcaption>
+        </figure>
+      `;
+    }
+
+    function navigate(view) {
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`view-${view}`).classList.add('active');
+      ['home', 'kit', 'shelf', 'research'].forEach(v => {
+        const d = document.getElementById(`nav-${v}`);
+        const m = document.getElementById(`mnav-${v}`);
+        if (d) d.className = v === view ? 'py-1 border-b-2 border-ink text-ink font-bold transition' : 'py-1 border-b-2 border-transparent text-muted hover:text-ink transition';
+        if (m) m.className = v === view ? 'px-3 py-1.5 rounded-md bg-ink text-white font-bold shrink-0' : 'px-3 py-1.5 rounded-md bg-white border border-hairline text-muted shrink-0';
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setFrameMode(mode) {
+      frameMode = mode;
+      const shell = document.getElementById('device-shell');
+      const grid = document.getElementById('device-inner-grid');
+      const dBtn = document.getElementById('frame-desktop-btn');
+      const mBtn = document.getElementById('frame-mobile-btn');
+      if (mode === 'mobile') {
+        shell.className = 'mx-auto transition-all duration-300 max-w-[430px] rounded-[34px] border-4 border-ink bg-white shadow-xl overflow-hidden';
+        grid.className = 'grid grid-cols-1 gap-6 items-start';
+        mBtn.className = 'px-3 py-1.5 rounded-md bg-ink text-white font-bold';
+        dBtn.className = 'px-3 py-1.5 rounded-md text-muted hover:text-ink';
+      } else {
+        shell.className = 'mx-auto transition-all duration-300 w-full rounded-2xl border-2 border-ink bg-white shadow-lg overflow-hidden';
+        grid.className = 'grid lg:grid-cols-12 gap-6 items-start';
+        dBtn.className = 'px-3 py-1.5 rounded-md bg-ink text-white font-bold';
+        mBtn.className = 'px-3 py-1.5 rounded-md text-muted hover:text-ink';
+      }
+    }
+
+    function renderArtists() {
+      document.getElementById('artist-tabs').innerHTML = artists.map((a, idx) => `
+        <button onclick="currentArtist=${idx}; renderArtists();" class="px-2.5 py-1 rounded text-[11px] font-mono transition ${
+          idx === currentArtist ? 'bg-lensYellow text-lensBlue font-bold' : 'bg-white/10 text-blue-100 hover:bg-white/20'
+        }">${a.name.split(' ')[0]}</button>
+      `).join('');
+      const a = artists[currentArtist];
+      document.getElementById('artist-card').innerHTML = `
+        <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+          <h4 class="font-serif text-xl font-bold text-white">${a.name}</h4>
+          <span class="font-mono text-xs text-lensYellow">${a.origin}</span>
+        </div>
+        <p class="text-sm text-blue-100 leading-relaxed">${a.work}</p>
+      `;
+    }
+
+    function filterKit(type) {
+      currentKitFilter = type;
+      ['all', 'return', 'keep'].forEach(t => {
+        const btn = document.getElementById(`kbtn-${t}`);
+        btn.className = t === type ? 'px-2.5 py-1 rounded bg-ink text-white font-bold' : 'px-2.5 py-1 rounded bg-white border border-hairline text-muted';
+      });
+      const list = kitInventory.filter(i => type === 'all' || i.type === type);
+      document.getElementById('kit-items-grid').innerHTML = list.map(i => `
+        <div class="p-3 rounded-lg bg-white border border-hairline flex items-center justify-between gap-2">
+          <span class="text-ink font-medium">${i.name}</span>
+          <span class="font-mono text-[10px] px-2 py-0.5 rounded ${i.type === 'return' ? 'bg-ink text-paper' : 'bg-paper border border-hairline text-muted'}">
+            ${i.type === 'return' ? 'Retour' : 'Garder'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderArchiveFilters() {
+      const filters = [
+        { id: 'all', label: 'Tous' },
+        { id: 'souvenir', label: 'Souvenir' },
+        { id: 'rites', label: 'Rites' },
+        { id: 'cultural', label: 'Culturel' }
+      ];
+      document.getElementById('archive-filter-bar').innerHTML = filters.map(f => `
+        <button onclick="currentArchiveFilter='${f.id}'; renderArchiveFilters(); filterArchive();" class="px-3 py-1 rounded-full text-xs font-mono transition ${
+          currentArchiveFilter === f.id ? 'bg-ink text-white font-bold' : 'bg-white border border-hairline text-muted hover:text-ink'
+        }">${f.label}</button>
+      `).join('');
+    }
+
+    function filterArchive() {
+      const q = (document.getElementById('archive-search')?.value || '').trim().toLowerCase();
+      const matches = passports.filter(p => {
+        const catOk = currentArchiveFilter === 'all' || p.cat === currentArchiveFilter;
+        const qOk = !q || p.code.toLowerCase().includes(q) || p.title.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+      const container = document.getElementById('archive-cards');
+      if (!matches.length) {
+        container.innerHTML = `<p class="col-span-full text-xs font-mono text-muted">Aucun passeport correspondant.</p>`;
+        return;
+      }
+      if (!matches.some(m => m.code === currentArchiveCode)) currentArchiveCode = matches[0].code;
+      container.innerHTML = matches.map(p => `
+        <button onclick="currentArchiveCode='${p.code}'; filterArchive();" class="text-left p-3 rounded-xl border transition ${
+          p.code === currentArchiveCode ? 'border-ink bg-white shadow-sm' : 'border-hairline bg-white/70 hover:border-ink/50'
+        }">
+          <div class="flex items-center justify-between font-mono text-[11px] mb-1">
+            <span class="font-bold text-ink">${p.code}</span>
+            <span class="text-nodeLatest font-bold">${p.exchanges}×</span>
+          </div>
+          <p class="font-serif text-sm font-bold text-ink">${p.title}</p>
+        </button>
+      `).join('');
+      renderPassport();
+    }
+
+    function setPassportPage(idx) {
+      passportPage = Math.max(0, Math.min(2, idx));
+      renderPassport();
+    }
+
+    function turnPassportPage(delta) {
+      passportPage = (passportPage + delta + 3) % 3;
+      renderPassport();
+    }
+
+    function toggleGlobe() {
+      globePaused = !globePaused;
+      document.getElementById('earth-band').classList.toggle('paused', globePaused);
+      document.getElementById('globe-toggle-btn').textContent = globePaused ? 'Play ▶' : 'Pause ⏸';
+    }
+
+    function renderPassport() {
+      const p = passports.find(x => x.code === currentArchiveCode) || passports[0];
+      const anon = document.getElementById('anon-toggle')?.checked || false;
+      const photo = catalogMeta[p.photoKey]?.file || '';
+
+      [0, 1, 2].forEach(i => {
+        const tab = document.getElementById(`pp-tab-${i}`);
+        if (tab) tab.className = i === passportPage
+          ? 'px-2 py-0.5 rounded bg-kraft text-ink font-bold'
+          : 'px-2 py-0.5 rounded text-paper/75 hover:text-white';
+      });
+      document.getElementById('pp-indicator').textContent = `${passportPage + 1} / 3`;
+
+      const body = document.getElementById('passport-page-body');
+      body.classList.remove('passport-page');
+      void body.offsetWidth;
+      body.classList.add('passport-page');
+
+      if (passportPage === 0) {
+        body.innerHTML = `
+          <div class="h-full bg-ink text-paper rounded-xl p-6 flex flex-col justify-between text-center">
+            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-kraft">
+              <span>Passeport d'objet</span>
+              <span>${p.code}</span>
+            </div>
+            <div class="space-y-4 my-auto">
+              <div class="w-20 h-20 mx-auto rounded-full border-2 border-kraft/80 flex items-center justify-center bg-white/5">
+                ${drawingSvg(p.drawing)}
+              </div>
+              <h3 class="font-serif text-2xl font-bold">${p.title}</h3>
+              <p class="font-mono text-[11px] uppercase tracking-widest text-kraft">${p.exchanges} échanges</p>
+            </div>
+            <p class="font-mono text-[10px] text-paper/70">Tournez vers la page 1 pour ouvrir l'identité</p>
+          </div>
+        `;
+      } else if (passportPage === 1) {
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 gap-3 items-center border-b border-hairline pb-4">
+              <div class="aspect-[4/3] rounded-lg overflow-hidden border border-hairline bg-white flex items-center justify-center">
+                <img src="${photo}" alt="${p.title}" class="w-full h-full object-cover" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                <span class="hidden font-mono text-[10px] text-muted px-2 text-center">${photo}</span>
+              </div>
+              <div class="bg-white border border-hairline rounded-lg p-3 flex flex-col items-center text-center gap-1.5">
+                ${drawingSvg(p.drawing)}
+                <p class="font-serif text-sm font-bold text-ink leading-tight">${p.title}</p>
+                <span class="font-mono text-[10px] text-muted">${p.code}</span>
+              </div>
+            </div>
+            <dl class="grid grid-cols-2 gap-2 text-xs bg-white border border-hairline rounded-lg p-3">
+              <div>
+                <dt class="font-mono text-[10px] uppercase text-muted">Date</dt>
+                <dd class="font-mono font-bold text-ink">${p.date}</dd>
+              </div>
+              <div>
+                <dt class="font-mono text-[10px] uppercase text-muted">Provenance</dt>
+                <dd class="font-medium text-ink">${p.origin}</dd>
+              </div>
+            </dl>
+            <div class="space-y-2">
+              <p class="font-mono text-[10px] uppercase tracking-wider text-kraft font-bold">Récit d'origine</p>
+              <p class="text-xs text-ink bg-white border border-hairline rounded-lg p-3 leading-relaxed">${p.entries[0]?.text || ''}</p>
+            </div>
+          </div>
+        `;
+      } else {
+        body.innerHTML = `
+          <div class="space-y-3">
+            <p class="font-mono text-[10px] uppercase tracking-wider text-kraft font-bold">Histoires &amp; relais</p>
+            <div class="space-y-2">
+              ${p.entries.map(e => `
+                <div class="p-3 rounded-lg bg-white border border-hairline text-xs space-y-1">
+                  <div class="flex justify-between font-mono text-[10px]">
+                    <span class="font-bold text-ink">${e.date}</span>
+                    <span class="text-muted">${anon ? e.anon : e.actor}</span>
+                  </div>
+                  <p class="text-muted leading-relaxed">${e.text}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <p class="font-mono text-[10px] text-muted border-t border-hairline pt-2">${p.sentiment}</p>
+        `;
+      }
+
+      const arcSvg = `<path d="${p.arc}" fill="none" stroke="#E8B923" stroke-width="2.4" stroke-dasharray="4 2.5"/>`;
+      const nodesSvg = p.nodes.map(n => {
+        const fill = n.type === 'origin' ? '#D93829' : '#27A67A';
+        return `
+          <circle cx="${n.x}" cy="${n.y}" r="${n.type === 'latest' ? 6 : 5}" fill="${fill}" stroke="#FFFFFF" stroke-width="1.5"/>
+          <text x="${n.x + 7}" y="${n.y + 3}" font-size="8" font-family="monospace" fill="#1E242B">${n.label}</text>
+        `;
+      }).join('');
+      document.getElementById('globe-routes').innerHTML = arcSvg + nodesSvg;
+    }
+
+    function renderAllVisuals() {
+      document.getElementById('room-slots').innerHTML = [
+        renderSlotCard('room1', 'Canapé, LENS, lumière & Doodles Time.'),
+        renderSlotCard('room2', 'Thé/café, local, thrifting & stickers.'),
+        renderSlotCard('room3', 'Circulation Exit → WereldKit → Doodles.')
+      ].join('');
+
+      document.getElementById('slot-box').innerHTML = renderSlotCard('box', 'Schéma BACK / OPEN & zone rouge.');
+
+      document.getElementById('logbook-slots').innerHTML = logbookCards.map(c => `
+        <div class="sticker-cutout p-2.5">
+          ${renderSlotCard(c.key, c.cap, true)}
+        </div>
+      `).join('');
+
+      document.getElementById('logbook-quotes').innerHTML = logbookExcerpts.map(q => `
+        <blockquote class="border-l-2 border-ink bg-paper/70 rounded-r-xl p-4 space-y-1.5">
+          <p class="font-mono text-xs text-ink font-semibold">NL — « ${q.nl} »</p>
+          <p class="text-xs sm:text-sm text-muted italic">FR : ${q.fr}</p>
+          <footer class="font-mono text-[11px] text-kraft">— ${q.src}</footer>
+        </blockquote>
+      `).join('');
+
+      document.getElementById('sss-slots').innerHTML = [
+        renderSlotCard('sss3', 'Ébauche spatiale — Thrift Corner (2 €).'),
+        renderSlotCard('sss4', 'Évolution — bornes, Help Desk & rayons.'),
+        renderSlotCard('sss5', 'Focus — interface & passeport.'),
+        renderSlotCard('sss1', 'BD 1 — dépôt, questionnaire & vérif.'),
+        renderSlotCard('sss2', 'BD 2 — mise en rayon & adoption.')
+      ].map(s => `<div class="bg-white border border-hairline rounded-xl p-4 shadow-sm">${s}</div>`).join('');
+
+      renderArtists();
+      filterKit(currentKitFilter);
+      renderArchiveFilters();
+      filterArchive();
+
+      document.getElementById('theory-grid').innerHTML = theoryPillars.map(t => `
+        <article class="bg-white border border-hairline rounded-xl p-5 space-y-2 shadow-sm">
+          <p class="font-serif text-lg font-bold text-ink">${t.author}</p>
+          <p class="font-mono text-[11px] text-kraft font-bold uppercase">${t.focus}</p>
+          <p class="text-xs text-muted leading-relaxed">${t.note}</p>
+        </article>
+      `).join('');
+
+      document.getElementById('bib-list').innerHTML = bibliography.map(b => `
+        <li class="p-3 rounded-lg bg-paper border border-hairline">${b}</li>
+      `).join('');
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.getElementById('lang-fr').className = lang === 'fr' ? 'px-2.5 py-1 rounded-md bg-ink text-white font-bold transition' : 'px-2.5 py-1 rounded-md text-muted hover:text-ink transition';
+      document.getElementById('lang-en').className = lang === 'en' ? 'px-2.5 py-1 rounded-md bg-ink text-white font-bold transition' : 'px-2.5 py-1 rounded-md text-muted hover:text-ink transition';
+    }
+
+    window.addEventListener('DOMContentLoaded', renderAllVisuals);
+  </script>
+</body>
+</html>
