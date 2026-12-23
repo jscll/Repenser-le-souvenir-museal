@@ -21,12 +21,20 @@
             // Réservé exclusivement au bloc exposition LENS 2026
             lensBlue: '#0F2B48',
             lensYellow: '#F5C518',
-            // Palette du site dédié Shared Souvenirs Shelf
-            globeSea: '#CFE6F7',
-            globeRelief: '#E9F4FC',
-            nodeOrigin: '#D93829',
-            arcYellow: '#E8B923',
-            nodeLatest: '#27A67A',
+            // Palette bleu nuit / gris-bleu profond pour le site dédié Shared Souvenirs Shelf
+            nightShell: '#253344',
+            nightBar: '#1E2A38',
+            nightSurface: '#2E3E52',
+            nightBorder: '#435870',
+            nightText: '#E8EEF5',
+            nightMuted: '#A8B9CC',
+            // Camaïeu de bleu pour le globe terrestre
+            globeOcean: '#1D3B58',
+            globeLand: '#7FA9CE',
+            globeLandStroke: '#C5DCF0',
+            nodeOrigin: '#E66A5E',
+            arcYellow: '#F2C96B',
+            nodeLatest: '#52C79B',
           },
           fontFamily: {
             serif: ['"Playfair Display"', 'Georgia', 'serif'],
@@ -68,25 +76,70 @@
       border-radius: 16px;
       box-shadow: 0 2px 0 1px rgba(30, 36, 43, 0.14), 0 12px 24px -8px rgba(30, 36, 43, 0.16);
     }
-    /* Rotation prograde réelle de la Terre : Ouest -> Est (de la gauche vers la droite sur la face visible) */
+
+    /* Rotation prograde réelle de la Terre : Ouest -> Est (gauche -> droite) */
     @keyframes earthPrograde {
       from { transform: translateX(-280px); }
       to { transform: translateX(0px); }
     }
     .earth-band {
-      animation: earthPrograde 30s linear infinite;
+      animation: earthPrograde 32s linear infinite;
     }
     .earth-band.paused {
       animation-play-state: paused;
     }
-    /* Effet de page qui se tourne dans le passeport portrait */
-    .passport-page-anim {
-      animation: pageTurnIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* =====================================================================
+       PASSEPORT LIVRE OUVRABLE EN DOUBLE PAGE
+       ===================================================================== */
+    .book-stage {
+      perspective: 1600px;
+    }
+    .passport-cover-book {
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
       transform-origin: left center;
     }
-    @keyframes pageTurnIn {
-      from { opacity: 0; transform: perspective(900px) rotateY(-12deg) translateX(10px); }
-      to { opacity: 1; transform: perspective(900px) rotateY(0deg) translateX(0); }
+    .passport-cover-book.opening {
+      transform: rotateY(-105deg);
+      opacity: 0.15;
+    }
+    .passport-spread {
+      transform-style: preserve-3d;
+      animation: spreadOpen 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes spreadOpen {
+      from {
+        opacity: 0;
+        transform: perspective(1400px) rotateY(-18deg) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: perspective(1400px) rotateY(0deg) scale(1);
+      }
+    }
+    .page-flip-next {
+      animation: flipPageNext 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: left center;
+    }
+    .page-flip-prev {
+      animation: flipPagePrev 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: right center;
+    }
+    @keyframes flipPageNext {
+      0% { opacity: 0.25; transform: perspective(1200px) rotateY(22deg); }
+      100% { opacity: 1; transform: perspective(1200px) rotateY(0deg); }
+    }
+    @keyframes flipPagePrev {
+      0% { opacity: 0.25; transform: perspective(1200px) rotateY(-22deg); }
+      100% { opacity: 1; transform: perspective(1200px) rotateY(0deg); }
+    }
+    /* Ombre de reliure centrale du passeport ouvert */
+    .book-spine-left {
+      box-shadow: inset -14px 0 20px -14px rgba(30, 36, 43, 0.28);
+    }
+    .book-spine-right {
+      box-shadow: inset 14px 0 20px -14px rgba(30, 36, 43, 0.28);
     }
   </style>
 </head>
@@ -128,7 +181,7 @@
   <main class="flex-1">
 
     <!-- ===================================================================
-         SOMMAIRE (ACCUEIL) — Sans bandeau d'import local
+         SOMMAIRE (ACCUEIL)
          =================================================================== -->
     <section id="view-home" class="view-panel active">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-20 space-y-16">
@@ -257,7 +310,7 @@
           </p>
         </div>
 
-        <!-- BLOC LENS 2026 (seul bloc utilisant le bleu et le jaune) -->
+        <!-- BLOC LENS 2026 (seul bloc utilisant le bleu et le jaune LENS) -->
         <div class="bg-lensBlue text-white rounded-2xl p-6 sm:p-10 border-2 border-lensYellow shadow-md space-y-8">
           <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-6 border-b border-white/15 pb-6">
             <div class="space-y-2 max-w-3xl">
@@ -354,7 +407,7 @@
           </div>
         </div>
 
-        <!-- SECTION LOGBOEK MIS A JOUR -->
+        <!-- SECTION LOGBOEK -->
         <div class="bg-white border border-hairline rounded-2xl p-6 sm:p-8 shadow-sm space-y-6">
           <div class="space-y-1.5">
             <span class="font-mono text-xs uppercase tracking-widest text-kraft font-bold" data-i18n="log_kicker">Archive matérielle participative</span>
@@ -471,185 +524,196 @@
         </div>
 
         <!-- ===============================================================
-             SITE DÉDIÉ INTÉGRÉ (FENÊTRE ORDINATEUR / TÉLÉPHONE)
-             Globe terrestre minimaliste prograde + Passeport portrait feuilletable
+             SITE DÉDIÉ INTÉGRÉ — BLEU NUIT / GRIS-BLEU PROFOND
+             Globe camaïeu de bleu avec lieux & tracés ancrés en rotation
+             + Passeport livre ouvrable en double page
              =============================================================== -->
         <div class="space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div class="space-y-1">
               <span class="font-mono text-[11px] uppercase tracking-widest text-kraft font-bold block" data-i18n="arch_kicker">Site dédié intégré à la présentation du stage</span>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="arch_h">Shared Souvenirs — Globe &amp; Passeport interactif</h2>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink" data-i18n="arch_h">Shared Souvenirs — Globe &amp; Passeport livre</h2>
               <p class="text-sm text-muted max-w-2xl" data-i18n="arch_sub">
-                Explorez le site dédié comme sur un onglet d'ordinateur ou un écran de téléphone : recherchez un code (<span class="font-mono text-ink">MUG-NIJ-01</span>), filtrez par catégorie (dont <strong>+10 échanges</strong>) et feuilletez le passeport.
+                Explorez l'interface dédiée en mode ordinateur ou téléphone : les villes et trajets tournent en temps réel avec les continents, et le passeport s'ouvre en double page comme un carnet de voyage.
               </p>
             </div>
             <div class="inline-flex rounded-xl border border-hairline bg-white p-1 text-xs font-mono shrink-0 shadow-sm">
-              <button id="frame-desktop-btn" onclick="setFrameMode('desktop')" class="px-3.5 py-1.5 rounded-lg bg-ink text-white font-bold transition" data-i18n="frame_desktop">💻 Ordinateur</button>
+              <button id="frame-desktop-btn" onclick="setFrameMode('desktop')" class="px-3.5 py-1.5 rounded-lg bg-nightShell text-white font-bold transition" data-i18n="frame_desktop">💻 Ordinateur</button>
               <button id="frame-mobile-btn" onclick="setFrameMode('mobile')" class="px-3.5 py-1.5 rounded-lg text-muted hover:text-ink transition" data-i18n="frame_mobile">📱 Téléphone</button>
             </div>
           </div>
 
-          <!-- Cadre navigateur / smartphone -->
-          <div id="device-shell" class="mx-auto transition-all duration-300 w-full rounded-2xl border-2 border-ink bg-white shadow-xl overflow-hidden">
+          <!-- Cadre navigateur / smartphone en bleu nuit gris-bleu profond -->
+          <div id="device-shell" class="mx-auto transition-all duration-300 w-full rounded-2xl border-2 border-nightBorder bg-nightShell text-nightText shadow-2xl overflow-hidden">
 
-            <!-- Barre supérieure (onglet navigateur en desktop / encoche mobile) -->
-            <div id="device-topbar" class="bg-[#EFECE5] border-b border-hairline px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2 min-w-0">
+            <!-- Barre supérieure (onglet navigateur / barre mobile) -->
+            <div id="device-topbar" class="bg-nightBar border-b border-nightBorder/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
                 <div id="window-dots" class="flex items-center gap-1.5 shrink-0">
-                  <span class="w-2.5 h-2.5 rounded-full bg-nodeOrigin inline-block"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-arcYellow inline-block"></span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-nodeLatest inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#D96B62] inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#E5BD67] inline-block"></span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#5BB98C] inline-block"></span>
                 </div>
-                <div class="ml-1 flex items-center gap-2 px-3 py-1 rounded-md bg-white border border-hairline font-mono text-[11px] text-ink truncate">
+                <div class="ml-1 flex items-center gap-2 px-3 py-1 rounded-md bg-nightSurface border border-nightBorder font-mono text-[11px] text-nightText truncate">
                   <span class="text-nodeLatest">🔒</span>
                   <span class="truncate">shared-souvenirs.wereldlab.org/archive</span>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <input id="archive-search" type="text" oninput="filterArchive()" placeholder="MUG-NIJ-01..."
-                  class="px-2.5 py-1 text-xs font-mono bg-white border border-hairline rounded-md text-ink focus:outline-none focus:border-ink w-36">
-                <label class="flex items-center gap-1.5 text-[11px] font-mono cursor-pointer bg-white border border-hairline px-2.5 py-1 rounded-md">
-                  <input id="anon-toggle" type="checkbox" onchange="renderPassport()" class="accent-ink">
+                  class="px-2.5 py-1 text-xs font-mono bg-nightSurface border border-nightBorder rounded-md text-nightText placeholder-nightMuted focus:outline-none focus:border-[#8AB4D8] w-36">
+                <label class="flex items-center gap-1.5 text-[11px] font-mono cursor-pointer bg-nightSurface border border-nightBorder px-2.5 py-1 rounded-md text-nightText">
+                  <input id="anon-toggle" type="checkbox" onchange="renderPassport()" class="accent-[#7FA9CE]">
                   <span data-i18n="anon_lbl">Anonymat</span>
                 </label>
               </div>
             </div>
 
-            <!-- Intérieur du mini-site dédié -->
-            <div class="p-5 sm:p-7 space-y-6 bg-paper/50">
-              <!-- Mini-header du site dédié -->
-              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
+            <!-- Corps du site dédié -->
+            <div class="p-5 sm:p-7 space-y-6 bg-nightShell">
+
+              <!-- En-tête interne + filtres -->
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b border-nightBorder/70 pb-4">
                 <div>
-                  <p class="font-serif text-xl font-bold text-ink">Shared Souvenirs Archive</p>
-                  <p class="font-mono text-[10px] uppercase tracking-widest text-muted" data-i18n="mini_site_sub">WereldLab Nijmegen · Base vivante des échanges</p>
+                  <p class="font-serif text-xl font-bold text-white">Shared Souvenirs Archive</p>
+                  <p class="font-mono text-[10px] uppercase tracking-widest text-nightMuted" data-i18n="mini_site_sub">WereldLab Nijmegen · Base vivante des échanges</p>
                 </div>
                 <div class="flex flex-wrap gap-1.5" id="archive-filter-bar"></div>
               </div>
 
-              <!-- Sélection des objets -->
+              <!-- Cartes de sélection des objets -->
               <div id="archive-cards" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
-              <!-- Grille principale : Globe terrestre + Passeport portrait -->
+              <!-- Grille : Globe camaïeu de bleu + Passeport livre double page -->
               <div id="device-inner-grid" class="grid lg:grid-cols-12 gap-6 items-start">
 
-                <!-- GLOBE TERRESTRE MINIMALISTE (Rotation réelle Ouest -> Est) -->
-                <div id="globe-col" class="lg:col-span-6 bg-white border border-hairline rounded-2xl p-5 space-y-4 shadow-sm">
+                <!-- GLOBE TERRESTRE CAMAÏEU DE BLEU (pays + lieux + pointillés tournent ensemble) -->
+                <div id="globe-col" class="lg:col-span-5 bg-nightSurface/80 border border-nightBorder rounded-2xl p-5 space-y-4">
                   <div class="flex items-center justify-between gap-2">
                     <div>
-                      <span class="font-mono text-[11px] uppercase tracking-wider font-bold text-ink block" data-i18n="globe_lbl">Globe terrestre — Ponts d'échange</span>
-                      <span class="font-mono text-[10px] text-muted" data-i18n="rot_dir">Rotation naturelle Ouest → Est</span>
+                      <span class="font-mono text-[11px] uppercase tracking-wider font-bold text-white block" data-i18n="globe_lbl">Globe terrestre — Ponts d'échange</span>
+                      <span class="font-mono text-[10px] text-nightMuted" data-i18n="rot_dir">Rotation Ouest → Est · lieux ancrés</span>
                     </div>
-                    <button id="globe-toggle-btn" onclick="toggleGlobe()" class="text-[11px] font-mono bg-paper border border-hairline px-2.5 py-1 rounded text-ink hover:border-ink">
+                    <button id="globe-toggle-btn" onclick="toggleGlobe()" class="text-[11px] font-mono bg-nightBar border border-nightBorder px-2.5 py-1 rounded text-nightText hover:border-[#8AB4D8] transition">
                       Pause ⏸
                     </button>
                   </div>
 
-                  <div class="relative mx-auto w-full max-w-[300px] aspect-square rounded-full overflow-hidden border-2 border-[#8FB8D8] bg-globeSea shadow-inner">
-                    <svg viewBox="0 0 260 260" class="w-full h-full" role="img" aria-label="Minimalist Earth globe rotating West to East">
+                  <div class="relative mx-auto w-full max-w-[300px] aspect-square rounded-full overflow-hidden border-2 border-[#4F6D8A] bg-globeOcean shadow-[0_12px_32px_rgba(10,18,28,0.45)]">
+                    <svg viewBox="0 0 260 260" class="w-full h-full" role="img" aria-label="Earth globe in shades of blue with anchored rotating routes">
                       <defs>
                         <clipPath id="earthClip">
                           <circle cx="130" cy="130" r="126"/>
                         </clipPath>
-                        <radialGradient id="sphereShade" cx="35%" cy="30%" r="70%">
-                          <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28"/>
-                          <stop offset="72%" stop-color="#1E242B" stop-opacity="0"/>
-                          <stop offset="100%" stop-color="#0F2B48" stop-opacity="0.18"/>
+                        <radialGradient id="oceanGrad" cx="35%" cy="30%" r="72%">
+                          <stop offset="0%" stop-color="#2E5880"/>
+                          <stop offset="58%" stop-color="#1E3D5C"/>
+                          <stop offset="100%" stop-color="#13283F"/>
+                        </radialGradient>
+                        <radialGradient id="sphereShade" cx="32%" cy="28%" r="72%">
+                          <stop offset="0%" stop-color="#D7EBFF" stop-opacity="0.16"/>
+                          <stop offset="68%" stop-color="#0E1C2B" stop-opacity="0"/>
+                          <stop offset="100%" stop-color="#09131F" stop-opacity="0.42"/>
                         </radialGradient>
                       </defs>
 
                       <g clip-path="url(#earthClip)">
-                        <!-- Océan + léger quadrillage -->
-                        <rect x="0" y="0" width="260" height="260" fill="#CFE6F7"/>
+                        <!-- Océan en camaïeu de bleu -->
+                        <rect x="0" y="0" width="260" height="260" fill="url(#oceanGrad)"/>
 
-                        <!-- Bande des continents terrestres minimalistes (boucle de 280px, défilement gauche -> droite = Ouest -> Est) -->
+                        <!-- Bande tournante (continents + trajets + villes ancrés ensemble) -->
                         <g id="earth-band" class="earth-band">
-                          <!-- Copie 1 (x = 0..280) -->
-                          <g fill="#F4F9FD" stroke="#7FA9C9" stroke-width="1.05" stroke-linejoin="round">
-                            <!-- Amérique du Nord -->
-                            <path d="M12,56 L30,44 L56,42 L74,52 L66,68 L54,74 L48,88 L40,98 L32,106 L28,100 L22,86 L14,74 Z"/>
-                            <!-- Groenland -->
-                            <path d="M74,30 L92,26 L98,38 L86,46 L74,42 Z"/>
-                            <!-- Amérique du Sud -->
-                            <path d="M44,114 L58,116 L72,130 L74,148 L64,170 L56,192 L48,202 L44,186 L46,162 L40,140 L38,124 Z"/>
-                            <!-- Europe -->
-                            <path d="M112,76 L118,64 L126,56 L138,52 L148,58 L146,70 L138,76 L128,80 L118,82 Z"/>
-                            <!-- Royaume-Uni / Irlande -->
-                            <path d="M107,65 L111,62 L113,70 L108,72 Z"/>
-                            <!-- Afrique -->
-                            <path d="M110,92 L126,88 L142,92 L152,106 L158,122 L150,144 L142,168 L132,184 L124,174 L120,152 L112,132 L104,114 Z"/>
-                            <!-- Madagascar -->
-                            <path d="M156,154 L161,152 L160,166 L155,166 Z"/>
-                            <!-- Asie -->
-                            <path d="M148,54 L172,46 L204,48 L234,58 L244,72 L234,92 L218,104 L204,118 L196,110 L186,120 L176,112 L166,102 L154,96 L146,84 Z"/>
-                            <!-- Japon -->
-                            <path d="M238,84 L244,78 L246,90 L240,94 Z"/>
-                            <!-- Indonésie / Archipel (Moluques) -->
-                            <path d="M204,132 L218,134 L228,136 L224,142 L208,138 Z"/>
-                            <!-- Australie / Océanie -->
-                            <path d="M214,154 L236,150 L252,162 L250,178 L236,186 L218,180 L212,168 Z"/>
-                            <!-- Nouvelle-Zélande -->
-                            <path d="M262,186 L268,180 L270,192 L264,196 Z"/>
+                          <!-- COPIE 1 (x = 0..280) -->
+                          <g>
+                            <g fill="#7FA9CE" stroke="#C5DCF0" stroke-width="0.95" stroke-linejoin="round">
+                              <!-- Amérique du Nord -->
+                              <path d="M12,56 L30,44 L56,42 L74,52 L66,68 L54,74 L48,88 L40,98 L32,106 L28,100 L22,86 L14,74 Z"/>
+                              <!-- Groenland -->
+                              <path d="M74,30 L92,26 L98,38 L86,46 L74,42 Z"/>
+                              <!-- Amérique du Sud -->
+                              <path d="M44,114 L58,116 L72,130 L74,148 L64,170 L56,192 L48,202 L44,186 L46,162 L40,140 L38,124 Z"/>
+                              <!-- Europe -->
+                              <path d="M108,82 L114,68 L124,56 L138,52 L148,58 L146,72 L138,78 L128,82 L118,84 Z"/>
+                              <!-- Royaume-Uni / Irlande -->
+                              <path d="M105,66 L110,63 L112,71 L107,73 Z"/>
+                              <!-- Afrique -->
+                              <path d="M110,92 L126,88 L142,92 L152,106 L158,122 L150,144 L142,168 L132,184 L124,174 L120,152 L112,132 L104,114 Z"/>
+                              <!-- Madagascar -->
+                              <path d="M156,154 L161,152 L160,166 L155,166 Z"/>
+                              <!-- Asie -->
+                              <path d="M148,54 L172,46 L204,48 L234,58 L244,72 L234,92 L218,104 L204,118 L196,110 L186,120 L176,112 L166,102 L154,96 L146,84 Z"/>
+                              <!-- Japon -->
+                              <path d="M238,84 L244,78 L246,90 L240,94 Z"/>
+                              <!-- Indonésie / Archipel (Moluques) -->
+                              <path d="M204,132 L218,134 L228,136 L224,142 L208,138 Z"/>
+                              <!-- Australie / Océanie -->
+                              <path d="M214,154 L236,150 L252,162 L250,178 L236,186 L218,180 L212,168 Z"/>
+                              <!-- Nouvelle-Zélande -->
+                              <path d="M262,186 L268,180 L270,192 L264,196 Z"/>
+                            </g>
+                            <!-- Routes & villes ancrées sur la Copie 1 -->
+                            <g id="globe-routes-a"></g>
                           </g>
 
-                          <!-- Copie 2 (x = 280..560) pour boucle continue parfaite -->
-                          <g transform="translate(280,0)" fill="#F4F9FD" stroke="#7FA9C9" stroke-width="1.05" stroke-linejoin="round">
-                            <path d="M12,56 L30,44 L56,42 L74,52 L66,68 L54,74 L48,88 L40,98 L32,106 L28,100 L22,86 L14,74 Z"/>
-                            <path d="M74,30 L92,26 L98,38 L86,46 L74,42 Z"/>
-                            <path d="M44,114 L58,116 L72,130 L74,148 L64,170 L56,192 L48,202 L44,186 L46,162 L40,140 L38,124 Z"/>
-                            <path d="M112,76 L118,64 L126,56 L138,52 L148,58 L146,70 L138,76 L128,80 L118,82 Z"/>
-                            <path d="M107,65 L111,62 L113,70 L108,72 Z"/>
-                            <path d="M110,92 L126,88 L142,92 L152,106 L158,122 L150,144 L142,168 L132,184 L124,174 L120,152 L112,132 L104,114 Z"/>
-                            <path d="M156,154 L161,152 L160,166 L155,166 Z"/>
-                            <path d="M148,54 L172,46 L204,48 L234,58 L244,72 L234,92 L218,104 L204,118 L196,110 L186,120 L176,112 L166,102 L154,96 L146,84 Z"/>
-                            <path d="M238,84 L244,78 L246,90 L240,94 Z"/>
-                            <path d="M204,132 L218,134 L228,136 L224,142 L208,138 Z"/>
-                            <path d="M214,154 L236,150 L252,162 L250,178 L236,186 L218,180 L212,168 Z"/>
-                            <path d="M262,186 L268,180 L270,192 L264,196 Z"/>
+                          <!-- COPIE 2 (x = 280..560) pour boucle continue parfaite -->
+                          <g transform="translate(280,0)">
+                            <g fill="#7FA9CE" stroke="#C5DCF0" stroke-width="0.95" stroke-linejoin="round">
+                              <path d="M12,56 L30,44 L56,42 L74,52 L66,68 L54,74 L48,88 L40,98 L32,106 L28,100 L22,86 L14,74 Z"/>
+                              <path d="M74,30 L92,26 L98,38 L86,46 L74,42 Z"/>
+                              <path d="M44,114 L58,116 L72,130 L74,148 L64,170 L56,192 L48,202 L44,186 L46,162 L40,140 L38,124 Z"/>
+                              <path d="M108,82 L114,68 L124,56 L138,52 L148,58 L146,72 L138,78 L128,82 L118,84 Z"/>
+                              <path d="M105,66 L110,63 L112,71 L107,73 Z"/>
+                              <path d="M110,92 L126,88 L142,92 L152,106 L158,122 L150,144 L142,168 L132,184 L124,174 L120,152 L112,132 L104,114 Z"/>
+                              <path d="M156,154 L161,152 L160,166 L155,166 Z"/>
+                              <path d="M148,54 L172,46 L204,48 L234,58 L244,72 L234,92 L218,104 L204,118 L196,110 L186,120 L176,112 L166,102 L154,96 L146,84 Z"/>
+                              <path d="M238,84 L244,78 L246,90 L240,94 Z"/>
+                              <path d="M204,132 L218,134 L228,136 L224,142 L208,138 Z"/>
+                              <path d="M214,154 L236,150 L252,162 L250,178 L236,186 L218,180 L212,168 Z"/>
+                              <path d="M262,186 L268,180 L270,192 L264,196 Z"/>
+                            </g>
+                            <!-- Routes & villes ancrées sur la Copie 2 -->
+                            <g id="globe-routes-b"></g>
                           </g>
                         </g>
 
-                        <!-- Parallèles, équateur & méridiens -->
-                        <line x1="4" y1="130" x2="256" y2="130" stroke="#8EB7D6" stroke-width="0.7" stroke-dasharray="3 3"/>
-                        <ellipse cx="130" cy="130" rx="126" ry="54" fill="none" stroke="#8EB7D6" stroke-width="0.65" stroke-dasharray="2 3"/>
-                        <ellipse cx="130" cy="130" rx="64" ry="126" fill="none" stroke="#8EB7D6" stroke-width="0.65" stroke-dasharray="2 3"/>
+                        <!-- Parallèles, équateur & méridiens discrets -->
+                        <line x1="4" y1="130" x2="256" y2="130" stroke="#9AC2E4" stroke-opacity="0.35" stroke-width="0.7" stroke-dasharray="3 3"/>
+                        <ellipse cx="130" cy="130" rx="126" ry="54" fill="none" stroke="#9AC2E4" stroke-opacity="0.3" stroke-width="0.65" stroke-dasharray="2 3"/>
+                        <ellipse cx="130" cy="130" rx="64" ry="126" fill="none" stroke="#9AC2E4" stroke-opacity="0.3" stroke-width="0.65" stroke-dasharray="2 3"/>
 
-                        <!-- Ponts d'échange de l'objet sélectionné -->
-                        <g id="globe-routes"></g>
-
-                        <!-- Volume sphérique doux -->
+                        <!-- Ombrage sphérique -->
                         <circle cx="130" cy="130" r="126" fill="url(#sphereShade)" pointer-events="none"/>
                       </g>
                     </svg>
                   </div>
 
-                  <div class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[11px] font-mono text-muted pt-1">
+                  <div class="flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-[11px] font-mono text-nightMuted pt-1">
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-nodeOrigin inline-block"></span><span data-i18n="leg_origin">Point initial</span></span>
                     <span class="flex items-center gap-1.5"><span class="w-4 h-0.5 bg-arcYellow inline-block"></span><span data-i18n="leg_arc">Traits-ponts</span></span>
                     <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-nodeLatest inline-block"></span><span data-i18n="leg_latest">Dernier échange</span></span>
                   </div>
                 </div>
 
-                <!-- PASSEPORT AU FORMAT PORTRAIT FEUILLETABLE -->
-                <div id="passport-col" class="lg:col-span-6 flex flex-col items-center">
-                  <div class="w-full max-w-[390px] bg-paper border-2 border-ink rounded-2xl shadow-md overflow-hidden flex flex-col min-h-[540px]">
+                <!-- PASSEPORT LIVRE OUVRABLE EN DOUBLE PAGE -->
+                <div id="passport-col" class="lg:col-span-7 flex flex-col items-center space-y-3 book-stage">
 
-                    <!-- Onglets des pages du passeport -->
-                    <div class="bg-ink text-paper px-3 py-2.5 flex items-center justify-between gap-1 text-[10px] font-mono">
-                      <button onclick="setPassportPage(0)" id="pp-tab-0" class="px-2.5 py-1 rounded bg-kraft text-ink font-bold transition" data-i18n="pp_t0">Couverture</button>
-                      <button onclick="setPassportPage(1)" id="pp-tab-1" class="px-2.5 py-1 rounded text-paper/75 hover:text-white transition" data-i18n="pp_t1">Identité</button>
-                      <button onclick="setPassportPage(2)" id="pp-tab-2" class="px-2.5 py-1 rounded text-paper/75 hover:text-white transition" data-i18n="pp_t2">Histoires &amp; Relais</button>
+                  <!-- Barre de navigation du livre -->
+                  <div class="w-full flex flex-wrap items-center justify-between gap-2 bg-nightBar/90 border border-nightBorder rounded-xl px-3 py-2 text-[11px] font-mono">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setPassportSpread(0)" id="pp-tab-0" class="px-2.5 py-1 rounded-md bg-[#7FA9CE] text-[#132232] font-bold transition" data-i18n="pp_t0">Fermé</button>
+                      <button onclick="setPassportSpread(1)" id="pp-tab-1" class="px-2.5 py-1 rounded-md text-nightMuted hover:text-white transition" data-i18n="pp_t1">Double page 1 · Identité</button>
+                      <button onclick="setPassportSpread(2)" id="pp-tab-2" class="px-2.5 py-1 rounded-md text-nightMuted hover:text-white transition" data-i18n="pp_t2">Double page 2 · Récits</button>
                     </div>
-
-                    <!-- Contenu de la page courante -->
-                    <div id="passport-page-body" class="passport-page-anim flex-1 p-5 flex flex-col justify-between"></div>
-
-                    <!-- Contrôles pour tourner les pages -->
-                    <div class="border-t border-hairline bg-white px-4 py-3 flex items-center justify-between text-xs font-mono">
-                      <button onclick="turnPassportPage(-1)" class="px-3 py-1.5 rounded-lg border border-hairline text-ink hover:bg-paper transition" data-i18n="prev_page">← Page préc.</button>
-                      <span id="pp-indicator" class="text-[11px] text-muted font-bold">1 / 3</span>
-                      <button onclick="turnPassportPage(1)" class="px-3 py-1.5 rounded-lg bg-ink text-white font-bold hover:opacity-90 transition" data-i18n="next_page">Tourner →</button>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="turnPassportSpread(-1)" class="px-2.5 py-1 rounded-md border border-nightBorder text-nightText hover:bg-nightSurface transition" title="Page précédente">←</button>
+                      <span id="pp-indicator" class="text-[10px] text-nightMuted px-1">Couv.</span>
+                      <button onclick="turnPassportSpread(1)" class="px-2.5 py-1 rounded-md bg-nightSurface border border-nightBorder text-white font-bold hover:border-[#8AB4D8] transition" title="Page suivante">→</button>
                     </div>
                   </div>
+
+                  <!-- Scène du passeport (Fermé = portrait centré / Ouvert = livre double page) -->
+                  <div id="passport-book-container" class="w-full flex justify-center"></div>
+
                 </div>
 
               </div>
@@ -735,7 +799,7 @@
 
   <script>
     // =====================================================================
-    // REGISTRE DES IMAGES (avec fallback automatique d'extension si besoin)
+    // REGISTRE DES IMAGES (avec fallback automatique d'extension)
     // =====================================================================
     const catalogMeta = {
       room1: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (1)_2.jpeg', altFiles: ['WhatsApp Image 2026-03-02 at 15.55.17 (1).jpeg'], label_fr: 'Reflecting Room — Perspective', label_en: 'Reflecting Room — Perspective' },
@@ -783,7 +847,7 @@
     }
 
     // =====================================================================
-    // DONNÉES
+    // DONNÉES PRINCIPALES
     // =====================================================================
     const artists = [
       { name: "Graeme Arendse", origin_fr: "Afrique du Sud", origin_en: "South Africa", work_fr: "Rythmes du tambour goema, souffle et cadences physiques de foules dansantes.", work_en: "Goema drum rhythms, breath, and bodily cadences of dancing crowds." },
@@ -858,12 +922,17 @@
       }
     ];
 
+    // =====================================================================
+    // DONNÉES DES PASSEPORTS (Prêtes à recevoir vos vraies images & itinéraires)
+    // Coordonnées (x, y) directement ancrées sur la bande continentale (280 x 260)
+    // =====================================================================
     const passports = [
       {
         code: "MUG-NIJ-01",
         cat: "souvenir",
         exchanges: 3,
         photoKey: "sss5",
+        photoFile: null, // Remplacer plus tard par un vrai nom de fichier image si besoin
         drawing: "mug",
         date: "22/06/2026",
         origin_fr: "Nimègue, Pays-Bas",
@@ -872,10 +941,11 @@
         title_en: "“I ♥ Nijmegen” Mug",
         sentiment_fr: "Faible valeur monétaire • Grande valeur sentimentale",
         sentiment_en: "Low monetary value • High sentimental value",
-        arc: "M126,72 Q132,100 108,118",
+        // Trajet ancré : Nijmegen (121, 67) -> Andalousie (113, 81)
+        arc: "M121,67 Q108,72 113,81",
         nodes: [
-          { label: "Nijmegen", x: 126, y: 72, type: "origin" },
-          { label: "Andalousie", x: 108, y: 118, type: "latest" }
+          { label: "Nijmegen", x: 121, y: 67, type: "origin", dx: 6, dy: -4 },
+          { label: "Andalousie", x: 113, y: 81, type: "latest", dx: -44, dy: 9 }
         ],
         entries: [
           { date: "22/06/2026", actor: "Juliette Escamilla (FR)", anon: "Donneur·se #1 (FR)", text_fr: "Dépôt — Mug acquis lors d'Erasmus 2025–2026 et utilisé pendant mon stage au WereldLab ; nombreux cafés après de longues nuits de fête.", text_en: "Deposit — Acquired during Erasmus 2025–2026 and used during my WereldLab internship; many coffees after long nights out." },
@@ -888,6 +958,7 @@
         cat: "rites",
         exchanges: 12,
         photoKey: "sss1",
+        photoFile: null,
         drawing: "cloth",
         date: "14/03/2026",
         origin_fr: "Ambon → Rotterdam → Nimègue",
@@ -896,10 +967,11 @@
         title_en: "Family Meal Cloth",
         sentiment_fr: "Zone 1 contemplative • Mémoire diasporique",
         sentiment_en: "Zone 1 contemplative • Diasporic memory",
-        arc: "M212,138 Q168,66 126,72",
+        // Trajet ancré : Ambon (222, 137) -> Nijmegen (121, 67)
+        arc: "M222,137 Q176,68 121,67",
         nodes: [
-          { label: "Ambon", x: 212, y: 138, type: "origin" },
-          { label: "Nijmegen", x: 126, y: 72, type: "latest" }
+          { label: "Ambon", x: 222, y: 137, type: "origin", dx: -30, dy: 11 },
+          { label: "Nijmegen", x: 121, y: 67, type: "latest", dx: -44, dy: -5 }
         ],
         entries: [
           { date: "14/03/2026", actor: "Famille Pattinama", anon: "Donneur·se communautaire", text_fr: "Récit transgénérationnel conservé sur l'étagère sans retrait matériel, accompagné de mots de visiteurs.", text_en: "Transgenerational story kept on the shelf without physical removal, paired with visitor notes." }
@@ -910,6 +982,7 @@
         cat: "cultural",
         exchanges: 14,
         photoKey: "lb3",
+        photoFile: null,
         drawing: "print",
         date: "22/01/2026",
         origin_fr: "de Nieuwe Honig, Nimègue",
@@ -918,11 +991,12 @@
         title_en: "LENS “Failed” Proof",
         sentiment_fr: "Don d'artiste • Archive aérienne",
         sentiment_en: "Artist gift • Aerial archive",
-        arc: "M126,72 L118,84 Q104,100 96,110",
+        // Trajet ancré : Nijmegen (121, 67) -> Bruxelles (119, 71) -> Lisbonne (110, 81)
+        arc: "M121,67 L119,71 Q113,75 110,81",
         nodes: [
-          { label: "Nijmegen", x: 126, y: 72, type: "origin" },
-          { label: "Bruxelles", x: 118, y: 84, type: "mid" },
-          { label: "Lisbonne", x: 96, y: 110, type: "latest" }
+          { label: "Nijmegen", x: 121, y: 67, type: "origin", dx: 6, dy: -4 },
+          { label: "Bruxelles", x: 119, y: 71, type: "mid", dx: 7, dy: 4 },
+          { label: "Lisbonne", x: 110, y: 81, type: "latest", dx: -42, dy: 8 }
         ],
         entries: [
           { date: "22/01/2026", actor: "Artiste invité LENS", anon: "Artiste anonyme", text_fr: "Tirage de foule écarté de l'accrochage, offert au vernissage contre une réaction écrite.", text_en: "Crowd print set aside from the main wall, gifted at the opening for a written note." }
@@ -933,6 +1007,7 @@
         cat: "decorative",
         exchanges: 6,
         photoKey: "sss3",
+        photoFile: null,
         drawing: "ticket",
         date: "04/05/2026",
         origin_fr: "Kyoto → Nimègue",
@@ -941,10 +1016,11 @@
         title_en: "Tram Map & Ticket",
         sentiment_fr: "Papeterie circulante • Scrapbooking",
         sentiment_en: "Circulating paper • Scrapbooking",
-        arc: "M236,88 Q182,48 126,72",
+        // Trajet ancré : Kyoto (242, 86) -> Nijmegen (121, 67)
+        arc: "M242,86 Q184,38 121,67",
         nodes: [
-          { label: "Kyoto", x: 236, y: 88, type: "origin" },
-          { label: "Nijmegen", x: 126, y: 72, type: "latest" }
+          { label: "Kyoto", x: 242, y: 86, type: "origin", dx: -26, dy: 12 },
+          { label: "Nijmegen", x: 121, y: 67, type: "latest", dx: -44, dy: -5 }
         ],
         entries: [
           { date: "04/05/2026", actor: "Camille R. (FR)", anon: "Voyageur·se #1", text_fr: "Glissé dans l'étagère pour inspirer de futurs collages et carnets de voyage.", text_en: "Tucked onto the shelf to inspire future collages and travel journals." }
@@ -987,7 +1063,8 @@
     let currentKitFilter = 'all';
     let currentArchiveCode = 'MUG-NIJ-01';
     let currentArchiveFilter = 'all';
-    let passportPage = 0;
+    let passportSpread = 0; // 0 = Couverture fermée, 1 = Double page Identité, 2 = Double page Récits
+    let lastTurnDir = 'next';
     let globePaused = false;
     let frameMode = 'desktop';
 
@@ -1038,14 +1115,14 @@
         sss_sk_kicker: "Carnets d'origine", sss_sk_h: "Croquis de l'étagère, BD explicatives & interface",
         ctx_h: "3 contextes réels au WereldLab", ctx_sub: "Même principe de circulation, intensité matérielle adaptée au terrain.",
         ctx_b0: "1. Hubbugang (Moluquois)", ctx_b1: "2. Workshops Cyanotype", ctx_b2: "3. Biennale LENS",
-        arch_kicker: "Site dédié intégré à la présentation du stage", arch_h: "Shared Souvenirs — Globe & Passeport interactif",
-        arch_sub: "Explorez le site dédié comme sur un onglet d'ordinateur ou un écran de téléphone : recherchez un code (<span class='font-mono text-ink'>MUG-NIJ-01</span>), filtrez par catégorie (dont <strong>+10 échanges</strong>) et feuilletez le passeport.",
+        arch_kicker: "Site dédié intégré à la présentation du stage", arch_h: "Shared Souvenirs — Globe & Passeport livre",
+        arch_sub: "Explorez l'interface dédiée en mode ordinateur ou téléphone : les villes et trajets tournent en temps réel avec les continents, et le passeport s'ouvre en double page comme un carnet de voyage.",
         frame_desktop: "💻 Ordinateur", frame_mobile: "📱 Téléphone",
         mini_site_sub: "WereldLab Nijmegen · Base vivante des échanges",
-        globe_lbl: "Globe terrestre — Ponts d'échange", rot_dir: "Rotation naturelle Ouest → Est",
+        globe_lbl: "Globe terrestre — Ponts d'échange", rot_dir: "Rotation Ouest → Est · lieux ancrés",
         leg_origin: "Point initial", leg_arc: "Traits-ponts", leg_latest: "Dernier échange",
-        pp_t0: "Couverture", pp_t1: "Identité", pp_t2: "Histoires & Relais",
-        prev_page: "← Page préc.", next_page: "Tourner →", anon_lbl: "Anonymat",
+        pp_t0: "Fermé", pp_t1: "Double page 1 · Identité", pp_t2: "Double page 2 · Récits",
+        anon_lbl: "Anonymat",
         sss_iter_h: "Évolution, limites & réflexions subsidiaires",
         si1_t: "Sobriété logistique vs. gadget numérique", si1_p: "L'archive web et le passeport restent pertinents comme outil de consultation ou d'exposition, mais l'étagère réelle privilégie l'accueil humain et la traçabilité légère.",
         si2_t: "Éviter l'effet « déchetterie »", si2_p: "Quotas, vérification en deux temps et délai de 10 jours avant réorientation vers une association partenaire protègent la dignité des objets et du musée.",
@@ -1107,14 +1184,14 @@
         sss_sk_kicker: "Source boards", sss_sk_h: "Shelf sketches, storyboards & interface focus",
         ctx_h: "3 real-world contexts at WereldLab", ctx_sub: "Same circulation principle, material intensity tailored to the setting.",
         ctx_b0: "1. Hubbugang (Moluccan)", ctx_b1: "2. Cyanotype Workshops", ctx_b2: "3. LENS Biennial",
-        arch_kicker: "Dedicated project website embedded in the internship portfolio", arch_h: "Shared Souvenirs — Earth Globe & Interactive Passport",
-        arch_sub: "Explore the dedicated site inside a desktop browser tab or phone screen: search by code (<span class='font-mono text-ink'>MUG-NIJ-01</span>), filter by category (including <strong>+10 exchanges</strong>), and turn the passport pages.",
+        arch_kicker: "Dedicated project website embedded in the internship portfolio", arch_h: "Shared Souvenirs — Earth Globe & Book Passport",
+        arch_sub: "Explore the dedicated site in desktop or phone view: cities and bridge arcs rotate live with the continents, and the passport opens into double-page spreads.",
         frame_desktop: "💻 Desktop", frame_mobile: "📱 Phone",
         mini_site_sub: "WereldLab Nijmegen · Living exchange archive",
-        globe_lbl: "Earth Globe — Exchange Bridges", rot_dir: "Natural West → East rotation",
+        globe_lbl: "Earth Globe — Exchange Bridges", rot_dir: "West → East rotation · anchored cities",
         leg_origin: "Origin pin", leg_arc: "Bridge arcs", leg_latest: "Latest stop",
-        pp_t0: "Cover", pp_t1: "Identity", pp_t2: "Stories & Relays",
-        prev_page: "← Prev page", next_page: "Turn page →", anon_lbl: "Anonymous",
+        pp_t0: "Closed", pp_t1: "Spread 1 · Identity", pp_t2: "Spread 2 · Stories",
+        anon_lbl: "Anonymous",
         sss_iter_h: "Evolution, limits & subsidiary questions",
         si1_t: "Logistical sobriety vs. digital novelty", si1_p: "The web archive and passport remain useful as an exhibition/consultation layer, while the physical shelf prioritizes human care and light tracking.",
         si2_t: "Preventing a “dumping ground”", si2_p: "Quotas, two-step verification, and a 10-day window before partner charity handover protect both objects and the museum.",
@@ -1182,24 +1259,25 @@
       const mBtn = document.getElementById('frame-mobile-btn');
 
       if (mode === 'mobile') {
-        shell.className = 'mx-auto transition-all duration-300 max-w-[420px] rounded-[36px] border-[6px] border-ink bg-white shadow-2xl overflow-hidden';
+        shell.className = 'mx-auto transition-all duration-300 max-w-[430px] rounded-[36px] border-[6px] border-nightBar bg-nightShell text-nightText shadow-2xl overflow-hidden';
         grid.className = 'grid grid-cols-1 gap-6 items-start';
         cards.className = 'grid grid-cols-2 gap-2.5';
-        gCol.className = 'bg-white border border-hairline rounded-2xl p-4 space-y-3 shadow-sm';
-        pCol.className = 'flex flex-col items-center';
+        gCol.className = 'bg-nightSurface/80 border border-nightBorder rounded-2xl p-4 space-y-3';
+        pCol.className = 'flex flex-col items-center space-y-3 book-stage';
         dots.className = 'hidden';
-        mBtn.className = 'px-3.5 py-1.5 rounded-lg bg-ink text-white font-bold transition';
+        mBtn.className = 'px-3.5 py-1.5 rounded-lg bg-nightShell text-white font-bold transition';
         dBtn.className = 'px-3.5 py-1.5 rounded-lg text-muted hover:text-ink transition';
       } else {
-        shell.className = 'mx-auto transition-all duration-300 w-full rounded-2xl border-2 border-ink bg-white shadow-xl overflow-hidden';
+        shell.className = 'mx-auto transition-all duration-300 w-full rounded-2xl border-2 border-nightBorder bg-nightShell text-nightText shadow-2xl overflow-hidden';
         grid.className = 'grid lg:grid-cols-12 gap-6 items-start';
         cards.className = 'grid sm:grid-cols-2 lg:grid-cols-4 gap-3';
-        gCol.className = 'lg:col-span-6 bg-white border border-hairline rounded-2xl p-5 space-y-4 shadow-sm';
-        pCol.className = 'lg:col-span-6 flex flex-col items-center';
+        gCol.className = 'lg:col-span-5 bg-nightSurface/80 border border-nightBorder rounded-2xl p-5 space-y-4';
+        pCol.className = 'lg:col-span-7 flex flex-col items-center space-y-3 book-stage';
         dots.className = 'flex items-center gap-1.5 shrink-0';
-        dBtn.className = 'px-3.5 py-1.5 rounded-lg bg-ink text-white font-bold transition';
+        dBtn.className = 'px-3.5 py-1.5 rounded-lg bg-nightShell text-white font-bold transition';
         mBtn.className = 'px-3.5 py-1.5 rounded-lg text-muted hover:text-ink transition';
       }
+      renderPassport();
     }
 
     function renderArtists() {
@@ -1259,7 +1337,9 @@
       ];
       document.getElementById('archive-filter-bar').innerHTML = filters.map(f => `
         <button onclick="currentArchiveFilter='${f.id}'; renderArchiveFilters(); filterArchive();" class="px-2.5 py-1 rounded-full text-[11px] font-mono transition ${
-          currentArchiveFilter === f.id ? 'bg-ink text-white font-bold' : 'bg-white border border-hairline text-muted hover:text-ink'
+          currentArchiveFilter === f.id
+            ? 'bg-[#7FA9CE] text-[#132232] font-bold'
+            : 'bg-nightSurface border border-nightBorder text-nightMuted hover:text-white'
         }">${currentLang === 'fr' ? f.fr : f.en}</button>
       `).join('');
     }
@@ -1273,31 +1353,49 @@
       });
       const container = document.getElementById('archive-cards');
       if (!matches.length) {
-        container.innerHTML = `<p class="col-span-full text-xs font-mono text-muted">${currentLang === 'fr' ? 'Aucun passeport correspondant.' : 'No matching passport.'}</p>`;
+        container.innerHTML = `<p class="col-span-full text-xs font-mono text-nightMuted">${currentLang === 'fr' ? 'Aucun passeport correspondant.' : 'No matching passport.'}</p>`;
         return;
       }
       if (!matches.some(m => m.code === currentArchiveCode)) currentArchiveCode = matches[0].code;
       container.innerHTML = matches.map(p => `
         <button onclick="currentArchiveCode='${p.code}'; filterArchive();" class="text-left p-3 rounded-xl border transition ${
-          p.code === currentArchiveCode ? 'border-ink bg-white shadow-sm' : 'border-hairline bg-white/70 hover:border-ink/50'
+          p.code === currentArchiveCode
+            ? 'border-[#8AB4D8] bg-nightSurface shadow-md'
+            : 'border-nightBorder/70 bg-nightBar/70 hover:border-[#7FA9CE]/70'
         }">
           <div class="flex items-center justify-between font-mono text-[11px] mb-1">
-            <span class="font-bold text-ink">${p.code}</span>
+            <span class="font-bold text-white">${p.code}</span>
             <span class="text-nodeLatest font-bold">${p.exchanges}×</span>
           </div>
-          <p class="font-serif text-sm font-bold text-ink leading-snug">${currentLang === 'fr' ? p.title_fr : p.title_en}</p>
+          <p class="font-serif text-sm font-bold text-nightText leading-snug">${currentLang === 'fr' ? p.title_fr : p.title_en}</p>
         </button>
       `).join('');
       renderPassport();
     }
 
-    function setPassportPage(idx) {
-      passportPage = Math.max(0, Math.min(2, idx));
+    function openPassportBook() {
+      const cover = document.getElementById('passport-closed-cover');
+      if (cover) {
+        cover.classList.add('opening');
+        setTimeout(() => {
+          lastTurnDir = 'next';
+          passportSpread = 1;
+          renderPassport();
+        }, 260);
+      } else {
+        setPassportSpread(1);
+      }
+    }
+
+    function setPassportSpread(idx) {
+      lastTurnDir = idx >= passportSpread ? 'next' : 'prev';
+      passportSpread = Math.max(0, Math.min(2, idx));
       renderPassport();
     }
 
-    function turnPassportPage(delta) {
-      passportPage = (passportPage + delta + 3) % 3;
+    function turnPassportSpread(delta) {
+      lastTurnDir = delta >= 0 ? 'next' : 'prev';
+      passportSpread = (passportSpread + delta + 3) % 3;
       renderPassport();
     }
 
@@ -1313,123 +1411,206 @@
       const title = currentLang === 'fr' ? p.title_fr : p.title_en;
       const origin = currentLang === 'fr' ? p.origin_fr : p.origin_en;
       const sentiment = currentLang === 'fr' ? p.sentiment_fr : p.sentiment_en;
-      const photoMeta = catalogMeta[p.photoKey];
+      const photoSrc = p.photoFile || catalogMeta[p.photoKey]?.file || '';
 
       [0, 1, 2].forEach(i => {
         const tab = document.getElementById(`pp-tab-${i}`);
-        if (tab) tab.className = i === passportPage
-          ? 'px-2.5 py-1 rounded bg-kraft text-ink font-bold transition'
-          : 'px-2.5 py-1 rounded text-paper/75 hover:text-white transition';
+        if (tab) tab.className = i === passportSpread
+          ? 'px-2.5 py-1 rounded-md bg-[#7FA9CE] text-[#132232] font-bold transition'
+          : 'px-2.5 py-1 rounded-md text-nightMuted hover:text-white transition';
       });
-      document.getElementById('pp-indicator').textContent = `${passportPage + 1} / 3`;
+      const indLabels = currentLang === 'fr' ? ['Couv.', '1 / 2', '2 / 2'] : ['Cover', '1 / 2', '2 / 2'];
+      document.getElementById('pp-indicator').textContent = indLabels[passportSpread];
 
-      const body = document.getElementById('passport-page-body');
-      body.classList.remove('passport-page-anim');
-      void body.offsetWidth;
-      body.classList.add('passport-page-anim');
+      const container = document.getElementById('passport-book-container');
+      const flipAnimClass = lastTurnDir === 'next' ? 'page-flip-next' : 'page-flip-prev';
+      const isMobile = frameMode === 'mobile';
 
-      if (passportPage === 0) {
-        body.innerHTML = `
-          <div class="h-full bg-ink text-paper rounded-xl p-6 flex flex-col justify-between text-center border border-kraft/40">
-            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-kraft">
+      if (passportSpread === 0) {
+        // PASSEPORT FERMÉ (format portrait, couverture de livre avec reliure à gauche)
+        container.innerHTML = `
+          <div id="passport-closed-cover" onclick="openPassportBook()" class="passport-cover-book cursor-pointer w-full max-w-[300px] min-h-[430px] bg-[#182636] text-paper rounded-r-2xl rounded-l-md border-2 border-[#7FA9CE]/60 shadow-[10px_14px_28px_rgba(8,14,22,0.55)] relative flex flex-col justify-between p-6 text-center select-none hover:border-[#C5DCF0]">
+            <!-- Reliure gauche -->
+            <div class="absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-[#0E1722] via-[#263B52] to-transparent rounded-l-md"></div>
+
+            <div class="pl-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-[#9AC2E4]">
               <span>${currentLang === 'fr' ? 'Passeport d\'objet' : 'Object Passport'}</span>
               <span class="px-2 py-0.5 rounded bg-paper text-ink font-bold">${p.code}</span>
             </div>
-            <div class="space-y-4 my-auto py-6">
-              <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-kraft/90">République du Monde · WereldLab</p>
+
+            <div class="pl-2 space-y-4 my-auto py-6">
+              <p class="font-mono text-[10px] uppercase tracking-[0.22em] text-kraft">République du Monde · WereldLab</p>
               <div class="w-24 h-24 mx-auto rounded-full border-2 border-kraft/80 flex items-center justify-center bg-white/5">
                 ${drawingSvg(p.drawing, 'stroke-kraft')}
               </div>
-              <h3 class="font-serif text-2xl font-bold leading-snug">${title}</h3>
-              <p class="font-mono text-[11px] uppercase tracking-widest text-kraft">${p.cat.toUpperCase()} • ${p.exchanges} ${currentLang === 'fr' ? 'ÉCHANGES' : 'EXCHANGES'}</p>
+              <h3 class="font-serif text-2xl font-bold leading-snug text-white">${title}</h3>
+              <p class="font-mono text-[11px] uppercase tracking-widest text-[#9AC2E4]">${p.cat.toUpperCase()} • ${p.exchanges} ${currentLang === 'fr' ? 'ÉCHANGES' : 'EXCHANGES'}</p>
             </div>
-            <div class="pt-3 border-t border-white/15 flex items-center justify-between font-mono text-[10px] text-paper/70">
+
+            <div class="pl-2 pt-3 border-t border-white/15 flex items-center justify-between font-mono text-[10px] text-nightMuted">
               <span>${origin}</span>
-              <button onclick="setPassportPage(1)" class="text-kraft font-bold hover:underline">${currentLang === 'fr' ? 'Ouvrir →' : 'Open →'}</button>
+              <span class="text-kraft font-bold">${currentLang === 'fr' ? 'Ouvrir le passeport →' : 'Open passport →'}</span>
             </div>
           </div>
         `;
-      } else if (passportPage === 1) {
+      } else if (passportSpread === 1) {
+        // DOUBLE PAGE 1 : Gauche (Photo + dessin minimaliste) | Droite (Identité, date, provenance, récit initial)
         const firstEntry = p.entries[0];
-        body.innerHTML = `
-          <div class="space-y-4">
-            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted border-b border-hairline pb-2">
-              <span>${currentLang === 'fr' ? 'Page 1 · Fiche d\'identité' : 'Page 1 · Identity Sheet'}</span>
-              <span class="font-bold text-ink">${p.code}</span>
-            </div>
+        container.innerHTML = `
+          <div class="passport-spread w-full bg-[#182636] p-2 rounded-2xl border border-[#7FA9CE]/50 shadow-[0_16px_34px_rgba(8,14,22,0.55)]">
+            <div class="grid ${isMobile ? 'grid-cols-1 divide-y' : 'grid-cols-2 divide-x'} divide-hairline bg-paper text-ink rounded-xl overflow-hidden min-h-[410px]">
 
-            <!-- Disposition passeport classique : Photo à gauche / Nom + dessin minimaliste à droite -->
-            <div class="grid grid-cols-12 gap-3 items-stretch">
-              <div class="col-span-5 aspect-[3/4] rounded-lg overflow-hidden border border-ink/30 bg-white flex items-center justify-center shadow-inner">
-                <img src="${photoMeta.file}" alt="${title}" class="w-full h-full object-cover" onerror="handleImgFallback(this, '${p.photoKey}')">
-                <span class="hidden font-mono text-[9px] text-muted px-2 text-center break-all">${photoMeta.file}</span>
-              </div>
-              <div class="col-span-7 bg-white border border-hairline rounded-lg p-3 flex flex-col justify-between">
-                <div class="flex flex-col items-center text-center gap-1.5 my-auto">
-                  ${drawingSvg(p.drawing, 'stroke-ink')}
-                  <p class="font-serif text-base font-bold text-ink leading-tight">${title}</p>
+              <!-- PAGE DE GAUCHE : Photo & dessin minimaliste -->
+              <div class="p-4 sm:p-5 flex flex-col justify-between ${isMobile ? '' : 'book-spine-left'} ${flipAnimClass}">
+                <div class="flex items-center justify-between font-mono text-[9px] uppercase tracking-widest text-muted border-b border-hairline pb-2">
+                  <span>p. 01 · ${currentLang === 'fr' ? 'Portrait de l\'objet' : 'Object portrait'}</span>
+                  <span class="font-bold text-ink">${p.code}</span>
                 </div>
-                <div class="pt-2 border-t border-hairline text-center font-mono text-[10px] text-kraft font-bold uppercase">
-                  ${p.exchanges} ${currentLang === 'fr' ? 'relais' : 'relays'}
+
+                <div class="my-4 space-y-3">
+                  <div class="aspect-[4/3] w-full rounded-lg overflow-hidden border border-ink/25 bg-white flex items-center justify-center shadow-inner">
+                    <img src="${photoSrc}" alt="${title}" class="w-full h-full object-cover" onerror="handleImgFallback(this, '${p.photoKey}')">
+                    <span class="hidden font-mono text-[9px] text-muted px-2 text-center break-all">${photoSrc}</span>
+                  </div>
+                  <div class="flex items-center justify-between bg-white border border-hairline rounded-lg px-3 py-2">
+                    <div class="flex items-center gap-2">
+                      ${drawingSvg(p.drawing, 'stroke-ink')}
+                      <span class="font-mono text-[10px] text-muted uppercase">${currentLang === 'fr' ? 'Dessin de référence' : 'Line drawing'}</span>
+                    </div>
+                    <span class="font-mono text-[10px] font-bold text-kraft">${p.exchanges}×</span>
+                  </div>
+                </div>
+
+                <p class="font-mono text-[9px] text-muted text-center border-t border-hairline pt-2">
+                  WERELDLAB NIJMEGEN · SHARED SOUVENIRS
+                </p>
+              </div>
+
+              <!-- PAGE DE DROITE : Nom, date, provenance & histoire initiale -->
+              <div class="p-4 sm:p-5 flex flex-col justify-between ${isMobile ? '' : 'book-spine-right'} ${flipAnimClass}">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between font-mono text-[9px] uppercase tracking-widest text-muted border-b border-hairline pb-2">
+                    <span>p. 02 · ${currentLang === 'fr' ? 'Identité & origine' : 'Identity & origin'}</span>
+                    <button onclick="setPassportSpread(0)" class="text-ink underline">${currentLang === 'fr' ? 'Refermer' : 'Close'}</button>
+                  </div>
+
+                  <div>
+                    <p class="font-mono text-[9px] uppercase text-muted">${currentLang === 'fr' ? 'Nom de l\'objet' : 'Object name'}</p>
+                    <h4 class="font-serif text-xl font-bold text-ink leading-tight mt-0.5">${title}</h4>
+                  </div>
+
+                  <dl class="grid grid-cols-2 gap-2.5 text-xs bg-white border border-hairline rounded-lg p-2.5">
+                    <div>
+                      <dt class="font-mono text-[9px] uppercase text-muted">${currentLang === 'fr' ? 'Date d\'entrée' : 'Entry date'}</dt>
+                      <dd class="font-mono font-bold text-ink mt-0.5">${p.date}</dd>
+                    </div>
+                    <div>
+                      <dt class="font-mono text-[9px] uppercase text-muted">${currentLang === 'fr' ? 'Provenance' : 'Origin'}</dt>
+                      <dd class="font-medium text-ink mt-0.5">${origin}</dd>
+                    </div>
+                  </dl>
+
+                  <div class="space-y-1">
+                    <p class="font-mono text-[9px] uppercase tracking-wider text-kraft font-bold">${currentLang === 'fr' ? 'Histoire initiale' : 'Origin story'}</p>
+                    <p class="text-xs text-ink/90 bg-white border border-hairline rounded-lg p-3 leading-relaxed">
+                      ${firstEntry ? (currentLang === 'fr' ? firstEntry.text_fr : firstEntry.text_en) : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="pt-2 border-t border-hairline flex items-center justify-between font-mono text-[10px]">
+                  <span class="text-muted truncate pr-2">${sentiment}</span>
+                  <button onclick="setPassportSpread(2)" class="text-ink font-bold hover:underline shrink-0">${currentLang === 'fr' ? 'Récits →' : 'Stories →'}</button>
                 </div>
               </div>
-            </div>
 
-            <!-- Métadonnées en dessous : Date & Provenance -->
-            <dl class="grid grid-cols-2 gap-3 text-xs bg-white border border-hairline rounded-lg p-3">
-              <div>
-                <dt class="font-mono text-[10px] uppercase text-muted">${currentLang === 'fr' ? 'Date d\'entrée' : 'Entry date'}</dt>
-                <dd class="font-mono font-bold text-ink mt-0.5">${p.date}</dd>
-              </div>
-              <div>
-                <dt class="font-mono text-[10px] uppercase text-muted">${currentLang === 'fr' ? 'Provenance' : 'Origin'}</dt>
-                <dd class="font-medium text-ink mt-0.5">${origin}</dd>
-              </div>
-            </dl>
-
-            <!-- Premier récit -->
-            <div class="space-y-1.5">
-              <p class="font-mono text-[10px] uppercase tracking-wider text-kraft font-bold">${currentLang === 'fr' ? 'Histoire initiale' : 'Origin story'}</p>
-              <p class="text-xs text-ink/90 bg-white border border-hairline rounded-lg p-3 leading-relaxed">
-                ${firstEntry ? (currentLang === 'fr' ? firstEntry.text_fr : firstEntry.text_en) : ''}
-              </p>
             </div>
           </div>
-          <p class="font-mono text-[10px] text-muted pt-3 border-t border-hairline">${sentiment}</p>
         `;
       } else {
-        body.innerHTML = `
-          <div class="space-y-3">
-            <div class="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest text-muted border-b border-hairline pb-2">
-              <span>${currentLang === 'fr' ? 'Page 2 · Histoires & tampons' : 'Page 2 · Stories & stamps'}</span>
-              <span class="font-bold text-ink">${p.code}</span>
+        // DOUBLE PAGE 2 : Gauche (Tampons / relais 1) | Droite (Suite des récits + synthèse)
+        const leftEntries = p.entries.slice(0, Math.ceil(p.entries.length / 2));
+        const rightEntries = p.entries.slice(Math.ceil(p.entries.length / 2));
+
+        const renderEntryCard = (e, idx) => `
+          <div class="p-3 rounded-lg bg-white border border-hairline text-xs space-y-1">
+            <div class="flex flex-wrap justify-between gap-1 font-mono text-[10px]">
+              <span class="font-bold text-ink">#${idx + 1} · ${e.date}</span>
+              <span class="text-kraft font-bold">${anon ? e.anon : e.actor}</span>
             </div>
-            <div class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
-              ${p.entries.map((e, i) => `
-                <div class="p-3 rounded-lg bg-white border border-hairline text-xs space-y-1">
-                  <div class="flex flex-wrap justify-between gap-1 font-mono text-[10px]">
-                    <span class="font-bold text-ink">#${i + 1} · ${e.date}</span>
-                    <span class="text-kraft font-bold">${anon ? e.anon : e.actor}</span>
+            <p class="text-muted leading-relaxed">${currentLang === 'fr' ? e.text_fr : e.text_en}</p>
+          </div>
+        `;
+
+        container.innerHTML = `
+          <div class="passport-spread w-full bg-[#182636] p-2 rounded-2xl border border-[#7FA9CE]/50 shadow-[0_16px_34px_rgba(8,14,22,0.55)]">
+            <div class="grid ${isMobile ? 'grid-cols-1 divide-y' : 'grid-cols-2 divide-x'} divide-hairline bg-paper text-ink rounded-xl overflow-hidden min-h-[410px]">
+
+              <!-- PAGE DE GAUCHE : Histoires & tampons -->
+              <div class="p-4 sm:p-5 flex flex-col justify-between ${isMobile ? '' : 'book-spine-left'} ${flipAnimClass}">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between font-mono text-[9px] uppercase tracking-widest text-muted border-b border-hairline pb-2">
+                    <span>p. 03 · ${currentLang === 'fr' ? 'Histoires & tampons' : 'Stories & stamps'}</span>
+                    <span class="font-bold text-ink">${p.code}</span>
                   </div>
-                  <p class="text-muted leading-relaxed">${currentLang === 'fr' ? e.text_fr : e.text_en}</p>
+                  <div class="space-y-2.5">
+                    ${leftEntries.map((e, i) => renderEntryCard(e, i)).join('')}
+                  </div>
                 </div>
-              `).join('')}
+                <div class="pt-2 border-t border-hairline font-mono text-[10px]">
+                  <button onclick="setPassportSpread(1)" class="text-ink font-bold hover:underline">← ${currentLang === 'fr' ? 'Identité' : 'Identity'}</button>
+                </div>
+              </div>
+
+              <!-- PAGE DE DROITE : Suite des relais & tampon d'itinéraire -->
+              <div class="p-4 sm:p-5 flex flex-col justify-between ${isMobile ? '' : 'book-spine-right'} ${flipAnimClass}">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between font-mono text-[9px] uppercase tracking-widest text-muted border-b border-hairline pb-2">
+                    <span>p. 04 · ${currentLang === 'fr' ? 'Relais suivants' : 'Next relays'}</span>
+                    <button onclick="setPassportSpread(0)" class="text-ink underline">${currentLang === 'fr' ? 'Refermer' : 'Close'}</button>
+                  </div>
+                  <div class="space-y-2.5">
+                    ${rightEntries.length
+                      ? rightEntries.map((e, i) => renderEntryCard(e, leftEntries.length + i)).join('')
+                      : `<div class="p-4 rounded-lg border border-dashed border-kraft bg-white/60 text-xs text-muted italic leading-relaxed">
+                           ${currentLang === 'fr'
+                             ? 'Page libre prête à accueillir le prochain tampon et le récit du futur adopteur.'
+                             : 'Open page ready for the next stamp and the future adopter’s story.'}
+                         </div>`
+                    }
+                  </div>
+                </div>
+
+                <div class="pt-3 border-t border-hairline space-y-1.5">
+                  <div class="flex flex-wrap gap-1.5 font-mono text-[9px]">
+                    ${p.nodes.map(n => `<span class="px-2 py-0.5 rounded bg-white border border-hairline text-ink">${n.label}</span>`).join('<span class="text-kraft">→</span>')}
+                  </div>
+                  <p class="font-mono text-[10px] text-muted">${sentiment}</p>
+                </div>
+              </div>
+
             </div>
           </div>
-          <p class="font-mono text-[10px] text-muted pt-3 border-t border-hairline">${sentiment}</p>
         `;
       }
 
-      // Mise à jour des ponts d'échange sur le globe
-      const arcSvg = `<path d="${p.arc}" fill="none" stroke="#E8B923" stroke-width="2.5" stroke-dasharray="4 2.5"/>`;
-      const nodesSvg = p.nodes.map(n => {
-        const fill = n.type === 'origin' ? '#D93829' : (n.type === 'latest' ? '#27A67A' : '#1E242B');
-        return `
-          <circle cx="${n.x}" cy="${n.y}" r="${n.type === 'latest' ? 5.5 : 4.5}" fill="${fill}" stroke="#FFFFFF" stroke-width="1.5"/>
-          <text x="${n.x + 7}" y="${n.y + 3}" font-size="8.5" font-family="monospace" font-weight="bold" fill="#1E242B">${n.label}</text>
-        `;
-      }).join('');
-      document.getElementById('globe-routes').innerHTML = arcSvg + nodesSvg;
+      // Mise à jour des ponts d'échange ANCRÉS SUR LES DEUX COPIES DU GLOBE EN ROTATION
+      const routeMarkup = `
+        <path d="${p.arc}" fill="none" stroke="#F2C96B" stroke-width="2.2" stroke-dasharray="3.5 2.5" stroke-linecap="round"/>
+        ${p.nodes.map(n => {
+          const fill = n.type === 'origin' ? '#E66A5E' : (n.type === 'latest' ? '#52C79B' : '#FFFFFF');
+          const dx = n.dx ?? 6;
+          const dy = n.dy ?? 3;
+          return `
+            <circle cx="${n.x}" cy="${n.y}" r="${n.type === 'latest' ? 4.8 : 4}" fill="${fill}" stroke="#13283F" stroke-width="1.3"/>
+            <text x="${n.x + dx}" y="${n.y + dy}" font-size="8" font-family="monospace" font-weight="bold" fill="#FFFFFF" stroke="#13283F" stroke-width="2.2" paint-order="stroke">${n.label}</text>
+          `;
+        }).join('')}
+      `;
+      const routesA = document.getElementById('globe-routes-a');
+      const routesB = document.getElementById('globe-routes-b');
+      if (routesA) routesA.innerHTML = routeMarkup;
+      if (routesB) routesB.innerHTML = routeMarkup;
     }
 
     function renderAllVisuals() {
