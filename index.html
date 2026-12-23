@@ -77,16 +77,15 @@
       box-shadow: 0 2px 0 1px rgba(30, 36, 43, 0.14), 0 12px 24px -8px rgba(30, 36, 43, 0.16);
     }
 
-    /* Rotation prograde réelle de la Terre : Ouest -> Est (gauche -> droite) */
-    @keyframes earthPrograde {
-      from { transform: translateX(-280px); }
-      to { transform: translateX(0px); }
+    /* Globe interactif (rotation prograde JS + glisser-déposer souris/tactile) */
+    .globe-interactive {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
     }
-    .earth-band {
-      animation: earthPrograde 32s linear infinite;
-    }
-    .earth-band.paused {
-      animation-play-state: paused;
+    .globe-interactive.dragging {
+      cursor: grabbing;
     }
 
     /* =====================================================================
@@ -592,14 +591,14 @@
                   <div class="flex items-center justify-between gap-2">
                     <div>
                       <span class="font-mono text-[11px] uppercase tracking-wider font-bold text-white block" data-i18n="globe_lbl">Globe terrestre — Ponts d'échange</span>
-                      <span class="font-mono text-[10px] text-nightMuted" data-i18n="rot_dir">Rotation Ouest → Est · lieux ancrés</span>
+                      <span class="font-mono text-[10px] text-nightMuted" data-i18n="rot_dir">Glissez pour tourner · Ouest → Est</span>
                     </div>
                     <button id="globe-toggle-btn" onclick="toggleGlobe()" class="text-[11px] font-mono bg-nightBar border border-nightBorder px-2.5 py-1 rounded text-nightText hover:border-[#8AB4D8] transition">
                       Pause ⏸
                     </button>
                   </div>
 
-                  <div class="relative mx-auto w-full max-w-[300px] aspect-square rounded-full overflow-hidden border-2 border-[#4F6D8A] bg-globeOcean shadow-[0_12px_32px_rgba(10,18,28,0.45)]">
+                  <div id="globe-stage" class="globe-interactive relative mx-auto w-full max-w-[300px] aspect-square rounded-full overflow-hidden border-2 border-[#4F6D8A] bg-globeOcean shadow-[0_12px_32px_rgba(10,18,28,0.45)]">
                     <svg viewBox="0 0 260 260" class="w-full h-full" role="img" aria-label="Earth globe in shades of blue with anchored rotating routes">
                       <defs>
                         <clipPath id="earthClip">
@@ -1119,7 +1118,7 @@
         arch_sub: "Explorez l'interface dédiée en mode ordinateur ou téléphone : les villes et trajets tournent en temps réel avec les continents, et le passeport s'ouvre en double page comme un carnet de voyage.",
         frame_desktop: "💻 Ordinateur", frame_mobile: "📱 Téléphone",
         mini_site_sub: "WereldLab Nijmegen · Base vivante des échanges",
-        globe_lbl: "Globe terrestre — Ponts d'échange", rot_dir: "Rotation Ouest → Est · lieux ancrés",
+        globe_lbl: "Globe terrestre — Ponts d'échange", rot_dir: "Glissez pour tourner · Ouest → Est",
         leg_origin: "Point initial", leg_arc: "Traits-ponts", leg_latest: "Dernier échange",
         pp_t0: "Fermé", pp_t1: "Double page 1 · Identité", pp_t2: "Double page 2 · Récits",
         anon_lbl: "Anonymat",
@@ -1188,7 +1187,7 @@
         arch_sub: "Explore the dedicated site in desktop or phone view: cities and bridge arcs rotate live with the continents, and the passport opens into double-page spreads.",
         frame_desktop: "💻 Desktop", frame_mobile: "📱 Phone",
         mini_site_sub: "WereldLab Nijmegen · Living exchange archive",
-        globe_lbl: "Earth Globe — Exchange Bridges", rot_dir: "West → East rotation · anchored cities",
+        globe_lbl: "Earth Globe — Exchange Bridges", rot_dir: "Drag to spin · West → East",
         leg_origin: "Origin pin", leg_arc: "Bridge arcs", leg_latest: "Latest stop",
         pp_t0: "Closed", pp_t1: "Spread 1 · Identity", pp_t2: "Spread 2 · Stories",
         anon_lbl: "Anonymous",
@@ -1399,9 +1398,88 @@
       renderPassport();
     }
 
+    // =====================================================================
+    // GLOBE INTERACTIF (Souris + Tactile + Inertie + Rotation Ouest -> Est)
+    // =====================================================================
+    let globeOffset = -55; // Centre l'Europe / Nimègue au démarrage
+    let isDraggingGlobe = false;
+    let lastPointerX = 0;
+    let globeVelocity = 0;
+    let lastFrameTime = null;
+
+    function wrapGlobeOffset(val) {
+      let v = val % 280;
+      if (v > 0) v -= 280;
+      return v;
+    }
+
+    function updateGlobeTransform() {
+      const band = document.getElementById('earth-band');
+      if (band) {
+        band.setAttribute('transform', `translate(${globeOffset.toFixed(2)}, 0)`);
+      }
+    }
+
+    function animateGlobe(timestamp) {
+      if (lastFrameTime === null) lastFrameTime = timestamp;
+      const dt = Math.min((timestamp - lastFrameTime) / 1000, 0.1);
+      lastFrameTime = timestamp;
+
+      if (!isDraggingGlobe) {
+        if (Math.abs(globeVelocity) > 0.04) {
+          globeOffset = wrapGlobeOffset(globeOffset + globeVelocity);
+          globeVelocity *= 0.93;
+        } else {
+          globeVelocity = 0;
+          if (!globePaused) {
+            // 280px en ~32s = 8.75 px/sec vers la droite (Ouest -> Est)
+            globeOffset = wrapGlobeOffset(globeOffset + 8.75 * dt);
+          }
+        }
+      }
+
+      updateGlobeTransform();
+      requestAnimationFrame(animateGlobe);
+    }
+
+    function initInteractiveGlobe() {
+      const stage = document.getElementById('globe-stage');
+      if (!stage) return;
+
+      stage.addEventListener('pointerdown', (e) => {
+        isDraggingGlobe = true;
+        lastPointerX = e.clientX;
+        globeVelocity = 0;
+        stage.classList.add('dragging');
+        if (stage.setPointerCapture) {
+          try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDraggingGlobe) return;
+        const dx = e.clientX - lastPointerX;
+        lastPointerX = e.clientX;
+        globeOffset = wrapGlobeOffset(globeOffset + dx * 0.95);
+        globeVelocity = dx * 0.95;
+        updateGlobeTransform();
+      });
+
+      const stopDrag = () => {
+        if (!isDraggingGlobe) return;
+        isDraggingGlobe = false;
+        stage.classList.remove('dragging');
+      };
+
+      window.addEventListener('pointerup', stopDrag);
+      window.addEventListener('pointercancel', stopDrag);
+
+      updateGlobeTransform();
+      requestAnimationFrame(animateGlobe);
+    }
+
     function toggleGlobe() {
       globePaused = !globePaused;
-      document.getElementById('earth-band').classList.toggle('paused', globePaused);
       document.getElementById('globe-toggle-btn').textContent = globePaused ? 'Play ▶' : 'Pause ⏸';
     }
 
@@ -1663,7 +1741,7 @@
       `).join('');
     }
 
-    window.addEventListener('DOMContentLoaded', renderAllVisuals);
+    window.addEventListener('DOMContentLoaded', () => { renderAllVisuals(); initInteractiveGlobe(); });
   </script>
 </body>
 </html>
