@@ -77,6 +77,118 @@
       box-shadow: 0 2px 0 1px rgba(30, 36, 43, 0.14), 0 12px 24px -8px rgba(30, 36, 43, 0.16);
     }
 
+    /* =====================================================================
+       MALLETTE WERELDKIT 3D INTERACTIVE (Axes Ouest-Est & Nord-Sud + Ouverture)
+       ===================================================================== */
+    .kit3d-stage {
+      perspective: 1100px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .kit3d-stage.dragging {
+      cursor: grabbing;
+    }
+    .kit3d-pivot {
+      width: 240px;
+      height: 170px;
+      position: relative;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .kit3d-face {
+      position: absolute;
+      box-sizing: border-box;
+      border: 1.5px solid rgba(92, 67, 42, 0.55);
+      backface-visibility: visible;
+    }
+    .kraft-tex {
+      background-color: #C7A37B;
+      background-image:
+        repeating-linear-gradient(90deg, rgba(95, 68, 40, 0.05) 0px, rgba(95, 68, 40, 0.05) 2px, transparent 2px, transparent 5px),
+        linear-gradient(135deg, rgba(255,255,255,0.12), rgba(70,48,26,0.14));
+    }
+    .kraft-inner {
+      background-color: #B48D64;
+      background-image:
+        linear-gradient(180deg, rgba(45, 30, 15, 0.22), rgba(45, 30, 15, 0.06));
+    }
+    /* Dimensions de la boîte : W=240, H=170, D=76 (halfD=38) */
+    .kit3d-front {
+      width: 240px; height: 170px;
+      transform: translateZ(38px);
+      overflow: hidden;
+    }
+    .kit3d-back {
+      width: 240px; height: 170px;
+      transform: rotateY(180deg) translateZ(38px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 16px; text-align: center;
+    }
+    .kit3d-left {
+      width: 76px; height: 170px;
+      left: 82px;
+      transform: rotateY(-90deg) translateZ(120px);
+    }
+    .kit3d-right {
+      width: 76px; height: 170px;
+      left: 82px;
+      transform: rotateY(90deg) translateZ(120px);
+    }
+    .kit3d-bottom {
+      width: 240px; height: 76px;
+      top: 47px;
+      transform: rotateX(-90deg) translateZ(85px);
+    }
+    /* Intérieur visible quand le couvercle s'ouvre */
+    .kit3d-inside-tray {
+      position: absolute;
+      width: 224px; height: 154px;
+      left: 8px; top: 8px;
+      transform: translateZ(2px);
+      background: #8F6C49;
+      border-radius: 4px;
+      box-shadow: inset 0 0 18px rgba(20, 12, 5, 0.55);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 10px;
+    }
+    /* Couvercle articulé sur la charnière supérieure arrière */
+    .kit3d-lid-hinge {
+      position: absolute;
+      width: 240px; height: 76px;
+      left: 0; top: 0;
+      transform-origin: center top;
+      transform-style: preserve-3d;
+      /* Positionné au sommet de la boîte : y=0, z=-38..+38 */
+      transform: translateY(-38px) rotateX(90deg);
+    }
+    .kit3d-lid-pivot {
+      width: 240px; height: 76px;
+      position: relative;
+      transform-style: preserve-3d;
+      transform-origin: center top;
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .kit3d-lid-top {
+      position: absolute;
+      inset: 0;
+      border: 1.5px solid rgba(92, 67, 42, 0.55);
+      display: flex; align-items: center; justify-content: center;
+    }
+    /* Poignée en carton sur le dessus du couvercle */
+    .kit3d-handle {
+      position: absolute;
+      width: 84px; height: 28px;
+      left: 78px; top: 24px;
+      transform-origin: center bottom;
+      transform: rotateX(-90deg) translateY(-14px);
+      border: 7px solid #B99268;
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      box-shadow: 0 -2px 6px rgba(45, 30, 15, 0.25);
+    }
+
     /* Globe interactif (rotation prograde JS + glisser-déposer souris/tactile) */
     .globe-interactive {
       cursor: grab;
@@ -402,6 +514,103 @@
                 </div>
               </div>
               <div id="kit-items-grid" class="grid sm:grid-cols-2 gap-3 text-xs"></div>
+            </div>
+          </div>
+
+          <!-- Réalisation finale de la boîte (Mallette de face + Mallette ouverte) -->
+          <div class="pt-6 border-t border-hairline space-y-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <span class="font-mono text-[11px] uppercase tracking-widest text-kraft font-bold block" data-i18n="box_final_kicker">Prototype finalisé</span>
+                <h3 class="font-serif text-xl sm:text-2xl font-bold text-ink" data-i18n="box_final_h">Réalisation finale de la boîte</h3>
+              </div>
+              <span class="font-mono text-xs text-muted" data-i18n="box_final_sub">De la façade illustrée à l'agencement intérieur</span>
+            </div>
+            <div class="grid md:grid-cols-2 gap-5" id="box-final-slots"></div>
+          </div>
+        </div>
+
+        <!-- ===============================================================
+             ANIMATION CENTRALE 3D INTERACTIVE — MALLETTE WERELDKIT
+             Ouverture automatique + rotation libre Ouest-Est & Nord-Sud
+             =============================================================== -->
+        <div class="bg-[#1B222A] text-paper rounded-2xl p-6 sm:p-10 border border-ink shadow-xl space-y-6">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
+            <div class="space-y-1.5">
+              <span class="font-mono text-[11px] uppercase tracking-widest text-kraft font-bold block" data-i18n="kit3d_kicker">Exploration 3D interactive</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white" data-i18n="kit3d_h">Manipuler la mallette WereldKit</h2>
+              <p class="text-xs sm:text-sm text-paper/75 max-w-2xl" data-i18n="kit3d_sub">
+                La boîte s'ouvre et tourne d'elle-même comme une séquence vidéo — saisissez-la avec la souris ou le doigt pour la faire pivoter librement dans tous les sens (axes Ouest–Est et Nord–Sud).
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] shrink-0">
+              <button id="kit3d-lid-btn" onclick="toggleKit3DLid()" class="px-3 py-1.5 rounded-lg bg-kraft text-ink font-bold hover:opacity-90 transition" data-i18n="kit3d_lid_btn">Ouvrir / Fermer</button>
+              <button id="kit3d-auto-btn" onclick="toggleKit3DAuto()" class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white hover:bg-white/15 transition">Auto: ON ⏸</button>
+              <button onclick="resetKit3D()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/15 text-paper/80 hover:text-white transition" data-i18n="kit3d_reset">Réinitialiser</button>
+            </div>
+          </div>
+
+          <div id="kit3d-stage" class="kit3d-stage relative w-full h-[340px] sm:h-[390px] rounded-xl bg-gradient-to-b from-[#13181E] to-[#202933] border border-white/10 flex items-center justify-center overflow-hidden">
+            <div id="kit3d-pivot" class="kit3d-pivot">
+              <!-- Intérieur visible (lampe UV + pochette papier) -->
+              <div class="kit3d-inside-tray">
+                <div class="w-full h-10 rounded bg-[#F5F2EB] border border-ink/20 flex items-center justify-between px-2.5">
+                  <span class="font-mono text-[8px] font-bold text-ink uppercase">Papier cyanotype + Logboek</span>
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#1E4C7A]"></span>
+                </div>
+                <div class="w-full flex-1 mt-2 rounded bg-[#27313B] border-2 border-[#A8B4C0] p-2 flex flex-col justify-between shadow-inner">
+                  <div class="grid grid-cols-8 gap-1">
+                    <span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span>
+                    <span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span>
+                    <span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span>
+                    <span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span>
+                  </div>
+                  <div class="flex items-center justify-between font-mono text-[7px] text-[#CFE6F7] uppercase tracking-wider">
+                    <span>UV LED LAMP · 365nm</span>
+                    <span>WereldKit</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Face avant (photo malette finalisée face.jpg) -->
+              <div class="kit3d-face kit3d-front kraft-tex">
+                <img src="malette finalisée face.jpg" alt="WereldKit façade" class="w-full h-full object-cover" onerror="handleImgFallback(this, 'boxFace')">
+                <div class="hidden w-full h-full p-4 flex flex-col justify-between">
+                  <div class="flex justify-between items-start">
+                    <span class="bg-paper text-ink font-mono text-[10px] font-bold px-2 py-1 -rotate-3">WERELD LAB</span>
+                    <span class="bg-[#1E4C7A] text-white font-mono text-[8px] px-2 py-1 rounded-full">cyanotype</span>
+                  </div>
+                  <p class="font-serif text-lg font-bold text-ink">WereldKit</p>
+                </div>
+              </div>
+
+              <!-- Face arrière -->
+              <div class="kit3d-face kit3d-back kraft-tex text-ink">
+                <span class="font-mono text-[9px] uppercase tracking-widest text-ink/70">WereldLab Nijmegen</span>
+                <p class="font-serif text-lg font-bold mt-1">Borrow · Create · Return</p>
+                <p class="font-mono text-[8px] text-ink/75 mt-2 leading-relaxed">Cyanotype Edition · 1842<br>Sir John Herschel &amp; Anna Atkins<br>de Nieuwe Honig · LENS 2026</p>
+              </div>
+
+              <!-- Côtés & fond -->
+              <div class="kit3d-face kit3d-left kraft-tex"></div>
+              <div class="kit3d-face kit3d-right kraft-tex"></div>
+              <div class="kit3d-face kit3d-bottom kraft-inner"></div>
+
+              <!-- Couvercle articulé + poignée kraft -->
+              <div class="kit3d-lid-hinge">
+                <div id="kit3d-lid-pivot" class="kit3d-lid-pivot">
+                  <div class="kit3d-lid-top kraft-tex">
+                    <span class="font-mono text-[8px] uppercase tracking-widest text-ink/55">WereldKit · Open</span>
+                  </div>
+                  <div class="kit3d-handle"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Indicateur discret en bas de scène -->
+            <div class="absolute bottom-3 inset-x-4 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-paper/65 pointer-events-none">
+              <span data-i18n="kit3d_hint">🖱️ Cliquer-glisser : Ouest–Est &amp; Nord–Sud</span>
+              <span id="kit3d-status">Couvercle : ouverture auto</span>
             </div>
           </div>
         </div>
@@ -805,6 +1014,8 @@
       room2: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (2)_2.jpeg', altFiles: ['WhatsApp Image 2026-03-02 at 15.55.17 (2).jpeg'], label_fr: 'Reflecting Room — Thé, local & stickers', label_en: 'Reflecting Room — Tea, local & stickers' },
       room3: { file: 'WhatsApp Image 2026-03-02 at 15.55.17_2.jpeg', altFiles: ['WhatsApp Image 2026-03-02 at 15.55.17.jpeg'], label_fr: 'Reflecting Room — Flux Exit & Kit', label_en: 'Reflecting Room — Exit & Kit flow' },
       box:   { file: 'carboard dessin box_2.png', altFiles: ['carboard dessin box.png'], label_fr: 'Boîte kraft — Schéma BACK / OPEN', label_en: 'Kraft box — BACK / OPEN schematic' },
+      boxFace: { file: 'malette finalisée face.jpg', altFiles: ['malette finalisée face.jpeg', 'malette finalisee face.jpg'], label_fr: 'Mallette finalisée — Vue de face', label_en: 'Finalized suitcase — Front view' },
+      boxOpen: { file: 'malette remplie ouverte.jpg', altFiles: ['malette remplie ouverte.jpeg'], label_fr: 'Mallette remplie — Vue ouverte', label_en: 'Filled suitcase — Open view' },
       lb1:   { file: 'logboek_2.jpeg', altFiles: ['logboek_2.jpeg.jpg', 'logboek_2.jpeg.png', 'logboek.png'], label_fr: 'Logboek (1/4)', label_en: 'Logboek (1/4)' },
       lb2:   { file: 'logboek 2_2.jpeg', altFiles: ['logboek 2_2.jpeg.jpg', 'logboek 2_2.jpeg.png'], label_fr: 'Logboek 2 (2/4)', label_en: 'Logboek 2 (2/4)' },
       lb3:   { file: 'Logbeok 3_2.jpeg.jpg', altFiles: ['Logbeok 3_2.jpeg.png', 'Logbeok 3_2.jpeg', 'Logbeok 3.png'], label_fr: 'Logboek 3 (3/4)', label_en: 'Logboek 3 (3/4)' },
@@ -1097,6 +1308,10 @@
         box_kicker: "Anatomie de la mallette", box_h: "Conception du packaging kraft",
         box_p: "Dimensions prévues autour de la lampe UV (~24 × 13 × 2 cm) : boîte recyclée rigide (env. 30 × 20 × 8 cm), poignée de transport, collage collectif « Crowd » en façade, historique du cyanotype au dos et enveloppes internes séparant papiers pré-sensibilisés, aquarelle et solutions A+B.",
         inv_h: "Inventaire de la mallette (filtrable)", f_all: "Tout", f_ret: "À rapporter", f_keep: "À garder",
+        box_final_kicker: "Prototype finalisé", box_final_h: "Réalisation finale de la boîte", box_final_sub: "De la façade illustrée à l'agencement intérieur",
+        kit3d_kicker: "Exploration 3D interactive", kit3d_h: "Manipuler la mallette WereldKit",
+        kit3d_sub: "La boîte s'ouvre et tourne d'elle-même comme une séquence vidéo — saisissez-la avec la souris ou le doigt pour la faire pivoter librement dans tous les sens (axes Ouest–Est et Nord–Sud).",
+        kit3d_lid_btn: "Ouvrir / Fermer", kit3d_reset: "Réinitialiser", kit3d_hint: "🖱️ Cliquer-glisser : Ouest–Est & Nord–Sud",
         log_kicker: "Archive matérielle participative", log_h: "Les Logboek - Journal de bord",
         log_sub: "Aperçu de la construction des journaux de bord des mallettes WereldKit.",
         kit_iter_kicker: "Évolution de la pensée & retour terrain", kit_iter_h: "Erreurs, contraintes & réussites du WereldKit",
@@ -1166,6 +1381,10 @@
         box_kicker: "Suitcase anatomy", box_h: "Kraft packaging design",
         box_p: "Sized around the UV lamp (~24 × 13 × 2 cm): rigid recycled kraft box (~30 × 20 × 8 cm), handle, collective “Crowd” collage on front, cyanotype history on back, and inner envelopes separating pre-coated paper, watercolor sheets, and A+B solutions.",
         inv_h: "Kit inventory (filterable)", f_all: "All", f_ret: "Return", f_keep: "Keep",
+        box_final_kicker: "Finalized prototype", box_final_h: "Final box realization", box_final_sub: "From the illustrated front cover to the interior layout",
+        kit3d_kicker: "Interactive 3D showcase", kit3d_h: "Explore the WereldKit suitcase in 3D",
+        kit3d_sub: "The box opens and rotates automatically like a video loop — grab it with your mouse or finger to spin it freely in all directions (West–East & North–South axes).",
+        kit3d_lid_btn: "Open / Close", kit3d_reset: "Reset view", kit3d_hint: "🖱️ Drag to rotate: West–East & North–South",
         log_kicker: "Participatory material archive", log_h: "Les Logboek - Field Journal",
         log_sub: "Overview of how the WereldKit suitcase logbooks are designed and built.",
         kit_iter_kicker: "Evolution of thought & field notes", kit_iter_h: "Mistakes, constraints & wins in WereldKit",
@@ -1700,6 +1919,14 @@
 
       document.getElementById('slot-box').innerHTML = renderSlotCard('box', currentLang === 'fr' ? 'Schéma BACK / OPEN & zone rouge.' : 'BACK / OPEN schematic & red zone.');
 
+      const boxFinalEl = document.getElementById('box-final-slots');
+      if (boxFinalEl) {
+        boxFinalEl.innerHTML = [
+          `<div class="sticker-cutout p-2.5">${renderSlotCard('boxFace', currentLang === 'fr' ? '1. Mallette finalisée de face — collage collectif « Crowd » & sticker Cyanotype Edition.' : '1. Finalized suitcase front — collective “Crowd” collage & Cyanotype Edition sticker.', true)}</div>`,
+          `<div class="sticker-cutout p-2.5">${renderSlotCard('boxOpen', currentLang === 'fr' ? '2. Mallette remplie ouverte — lampe UV, câble et pochette de papier cyanotype.' : '2. Filled open suitcase — UV lamp, cable, and cyanotype paper sleeve.', true)}</div>`
+        ].join('');
+      }
+
       document.getElementById('logbook-slots').innerHTML = logbookCards.map(c => `
         <div class="sticker-cutout p-2.5">
           ${renderSlotCard(c.key, currentLang === 'fr' ? c.cap_fr : c.cap_en, true)}
@@ -1741,7 +1968,139 @@
       `).join('');
     }
 
-    window.addEventListener('DOMContentLoaded', () => { renderAllVisuals(); initInteractiveGlobe(); });
+        // =====================================================================
+    // MALLETTE 3D INTERACTIVE (Axes Ouest-Est + Nord-Sud + Ouverture Auto)
+    // =====================================================================
+    let kitRotX = -18;
+    let kitRotY = -24;
+    let kitVelX = 0;
+    let kitVelY = 0;
+    let isDraggingKit = false;
+    let kitLastX = 0;
+    let kitLastY = 0;
+    let kitAutoMode = true;
+    let kitLidOpen = false;
+    let kitLidManualOverride = false;
+    let kitLastTime = null;
+    let kitCycleTimer = 0;
+
+    function updateKit3DTransform() {
+      const pivot = document.getElementById('kit3d-pivot');
+      if (pivot) {
+        pivot.style.transform = `rotateX(${kitRotX.toFixed(2)}deg) rotateY(${kitRotY.toFixed(2)}deg)`;
+      }
+      const lid = document.getElementById('kit3d-lid-pivot');
+      if (lid) {
+        lid.style.transform = kitLidOpen ? 'rotateX(118deg)' : 'rotateX(0deg)';
+      }
+      const status = document.getElementById('kit3d-status');
+      if (status) {
+        if (currentLang === 'fr') {
+          status.textContent = kitLidOpen ? 'Couvercle : ouvert' : 'Couvercle : fermé';
+        } else {
+          status.textContent = kitLidOpen ? 'Lid: open' : 'Lid: closed';
+        }
+      }
+    }
+
+    function animateKit3D(ts) {
+      if (kitLastTime === null) kitLastTime = ts;
+      const dt = Math.min((ts - kitLastTime) / 1000, 0.1);
+      kitLastTime = ts;
+
+      if (!isDraggingKit) {
+        if (Math.abs(kitVelX) > 0.03 || Math.abs(kitVelY) > 0.03) {
+          kitRotY += kitVelY;
+          kitRotX += kitVelX;
+          kitVelX *= 0.92;
+          kitVelY *= 0.92;
+        } else {
+          kitVelX = 0;
+          kitVelY = 0;
+          if (kitAutoMode) {
+            // Rotation douce sur l'axe Ouest-Est + léger balancement Nord-Sud
+            kitRotY += 16 * dt;
+            kitCycleTimer += dt;
+            if (!kitLidManualOverride && kitCycleTimer >= 3.6) {
+              kitCycleTimer = 0;
+              kitLidOpen = !kitLidOpen;
+            }
+          }
+        }
+      }
+
+      updateKit3DTransform();
+      requestAnimationFrame(animateKit3D);
+    }
+
+    function initKit3D() {
+      const stage = document.getElementById('kit3d-stage');
+      if (!stage) return;
+
+      stage.addEventListener('pointerdown', (e) => {
+        isDraggingKit = true;
+        kitLastX = e.clientX;
+        kitLastY = e.clientY;
+        kitVelX = 0;
+        kitVelY = 0;
+        stage.classList.add('dragging');
+        if (stage.setPointerCapture) {
+          try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDraggingKit) return;
+        const dx = e.clientX - kitLastX;
+        const dy = e.clientY - kitLastY;
+        kitLastX = e.clientX;
+        kitLastY = e.clientY;
+        // Axe Ouest-Est (Y) et Axe Nord-Sud (X)
+        kitRotY += dx * 0.65;
+        kitRotX -= dy * 0.65;
+        kitVelY = dx * 0.45;
+        kitVelX = -dy * 0.45;
+        updateKit3DTransform();
+      });
+
+      const stopKitDrag = () => {
+        if (!isDraggingKit) return;
+        isDraggingKit = false;
+        stage.classList.remove('dragging');
+      };
+
+      window.addEventListener('pointerup', stopKitDrag);
+      window.addEventListener('pointercancel', stopKitDrag);
+
+      updateKit3DTransform();
+      requestAnimationFrame(animateKit3D);
+    }
+
+    function toggleKit3DLid() {
+      kitLidManualOverride = true;
+      kitLidOpen = !kitLidOpen;
+      updateKit3DTransform();
+    }
+
+    function toggleKit3DAuto() {
+      kitAutoMode = !kitAutoMode;
+      if (kitAutoMode) kitLidManualOverride = false;
+      const btn = document.getElementById('kit3d-auto-btn');
+      if (btn) btn.textContent = kitAutoMode ? 'Auto: ON ⏸' : 'Auto: OFF ▶';
+    }
+
+    function resetKit3D() {
+      kitRotX = -18;
+      kitRotY = -24;
+      kitVelX = 0;
+      kitVelY = 0;
+      kitLidManualOverride = false;
+      kitLidOpen = false;
+      kitCycleTimer = 0;
+      updateKit3DTransform();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { renderAllVisuals(); initInteractiveGlobe(); initKit3D(); });
   </script>
 </body>
 </html>
