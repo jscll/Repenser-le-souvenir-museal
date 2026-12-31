@@ -141,17 +141,32 @@
       top: 47px;
       transform: rotateX(-90deg) translateZ(85px);
     }
-    /* Intérieur visible quand le couvercle s'ouvre */
+    /* Intérieur visible quand le couvercle s'ouvre (objets manipulables en 3D) */
     .kit3d-inside-tray {
       position: absolute;
       width: 224px; height: 154px;
       left: 8px; top: 8px;
       transform: translateZ(2px);
+      transform-style: preserve-3d;
       background: #8F6C49;
       border-radius: 4px;
       box-shadow: inset 0 0 18px rgba(20, 12, 5, 0.55);
-      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      padding: 10px;
+    }
+    .kit3d-obj {
+      position: absolute;
+      transform-style: preserve-3d;
+      cursor: pointer;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+    }
+    .kit3d-obj.dragging-obj {
+      transition: none !important;
+      cursor: grabbing;
+    }
+    .kit3d-obj:hover {
+      filter: brightness(1.07);
+    }
+    .kit3d-lid-pivot {
+      cursor: pointer;
     }
     /* Couvercle articulé sur la charnière supérieure arrière */
     .kit3d-lid-hinge {
@@ -532,49 +547,71 @@
 
         <!-- ===============================================================
              ANIMATION CENTRALE 3D INTERACTIVE — MALLETTE WERELDKIT
-             Ouverture automatique + rotation libre Ouest-Est & Nord-Sud
+             Ouverture manuelle + rotation libre Ouest-Est & Nord-Sud
+             + objets interactifs qu'on peut sortir et déplacer hors de la boîte
              =============================================================== -->
         <div class="bg-[#1B222A] text-paper rounded-2xl p-6 sm:p-10 border border-ink shadow-xl space-y-6">
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-white/10 pb-5">
             <div class="space-y-1.5">
               <span class="font-mono text-[11px] uppercase tracking-widest text-kraft font-bold block" data-i18n="kit3d_kicker">Exploration 3D interactive</span>
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white" data-i18n="kit3d_h">Manipuler la mallette WereldKit</h2>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-white" data-i18n="kit3d_h">Ouvrir &amp; manipuler la mallette WereldKit</h2>
               <p class="text-xs sm:text-sm text-paper/75 max-w-2xl" data-i18n="kit3d_sub">
-                La boîte s'ouvre et tourne d'elle-même comme une séquence vidéo — saisissez-la avec la souris ou le doigt pour la faire pivoter librement dans tous les sens (axes Ouest–Est et Nord–Sud).
+                Cliquez sur le couvercle (ou le bouton) pour ouvrir vous-même la boîte, faites-la pivoter dans tous les sens (Ouest–Est &amp; Nord–Sud), puis cliquez ou glissez les objets à l'intérieur pour les sortir de la mallette.
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-2 font-mono text-[11px] shrink-0">
-              <button id="kit3d-lid-btn" onclick="toggleKit3DLid()" class="px-3 py-1.5 rounded-lg bg-kraft text-ink font-bold hover:opacity-90 transition" data-i18n="kit3d_lid_btn">Ouvrir / Fermer</button>
-              <button id="kit3d-auto-btn" onclick="toggleKit3DAuto()" class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white hover:bg-white/15 transition">Auto: ON ⏸</button>
+              <button id="kit3d-lid-btn" onclick="toggleKit3DLid()" class="px-3.5 py-1.5 rounded-lg bg-kraft text-ink font-bold hover:opacity-90 transition" data-i18n="kit3d_lid_btn">Ouvrir la mallette</button>
+              <button id="kit3d-auto-btn" onclick="toggleKit3DAuto()" class="px-3 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white hover:bg-white/15 transition">Rotation: ON ⏸</button>
               <button onclick="resetKit3D()" class="px-3 py-1.5 rounded-lg bg-white/5 border border-white/15 text-paper/80 hover:text-white transition" data-i18n="kit3d_reset">Réinitialiser</button>
             </div>
           </div>
 
-          <div id="kit3d-stage" class="kit3d-stage relative w-full h-[340px] sm:h-[390px] rounded-xl bg-gradient-to-b from-[#13181E] to-[#202933] border border-white/10 flex items-center justify-center overflow-hidden">
+          <div id="kit3d-stage" class="kit3d-stage relative w-full h-[380px] sm:h-[430px] rounded-xl bg-gradient-to-b from-[#13181E] to-[#202933] border border-white/10 flex items-center justify-center overflow-hidden">
             <div id="kit3d-pivot" class="kit3d-pivot">
-              <!-- Intérieur visible (lampe UV + pochette papier) -->
+
+              <!-- Intérieur de la boîte : 4 objets réels qu'on peut sortir et déplacer -->
               <div class="kit3d-inside-tray">
-                <div class="w-full h-10 rounded bg-[#F5F2EB] border border-ink/20 flex items-center justify-between px-2.5">
-                  <span class="font-mono text-[8px] font-bold text-ink uppercase">Papier cyanotype + Logboek</span>
-                  <span class="w-2.5 h-2.5 rounded-full bg-[#1E4C7A]"></span>
+
+                <!-- 1. Pochette papier cyanotype (comme sur malette remplie ouverte.jpg) -->
+                <div id="kit-obj-paper" data-obj="paper" class="kit3d-obj left-2.5 top-2.5 w-[198px] h-[34px] rounded bg-[#F3F1EA] border border-[#C7C2B6] shadow-md px-2.5 flex items-center justify-between" title="Cliquer pour sortir / glisser pour déplacer">
+                  <div class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#1E4C7A]"></span>
+                    <span class="font-mono text-[8px] font-bold text-ink uppercase">Papier cyanotype</span>
+                  </div>
+                  <span class="font-mono text-[7px] text-muted">A5 · UV</span>
                 </div>
-                <div class="w-full flex-1 mt-2 rounded bg-[#27313B] border-2 border-[#A8B4C0] p-2 flex flex-col justify-between shadow-inner">
+
+                <!-- 2. Logboek (carnet kraft & toile de jute) -->
+                <div id="kit-obj-logbook" data-obj="logbook" class="kit3d-obj left-2.5 top-[44px] w-[92px] h-[44px] rounded bg-[#B8926A] border border-[#6E5132] shadow-md p-1.5 flex flex-col justify-between" title="Cliquer pour sortir / glisser pour déplacer">
+                  <span class="font-mono text-[7px] font-bold text-ink bg-white/80 px-1 rounded self-start">LOGBOEK</span>
+                  <span class="font-mono text-[6px] text-ink/80">Journal collectif</span>
+                </div>
+
+                <!-- 3. Pochoirs Crowd & plaque de verre -->
+                <div id="kit-obj-stencils" data-obj="stencils" class="kit3d-obj right-2.5 top-[44px] w-[96px] h-[44px] rounded bg-[#CFE6F7]/75 border border-white/80 shadow-md p-1.5 flex flex-col justify-between backdrop-blur-[1px]" title="Cliquer pour sortir / glisser pour déplacer">
+                  <span class="font-mono text-[7px] font-bold text-[#0F2B48]">VERRE + CROWDS</span>
+                  <span class="font-mono text-[6px] text-[#0F2B48]/80">Pochoirs &amp; presse</span>
+                </div>
+
+                <!-- 4. Lampe UV LED 365nm + câble (comme sur malette remplie ouverte.jpg) -->
+                <div id="kit-obj-lamp" data-obj="lamp" class="kit3d-obj left-2.5 bottom-2.5 w-[204px] h-[54px] rounded bg-[#1E262E] border-2 border-[#A6B3C0] shadow-lg p-1.5 flex flex-col justify-between" title="Cliquer pour sortir / glisser pour déplacer">
                   <div class="grid grid-cols-8 gap-1">
-                    <span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span>
-                    <span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span><span class="h-2 rounded-full bg-[#A5D8FF]/70"></span>
-                    <span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span>
-                    <span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span><span class="h-2 rounded-full bg-[#A5D8FF]/55"></span>
+                    <span class="h-1.5 rounded-full bg-[#9FD3FF]/80"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/80"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/80"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/80"></span>
+                    <span class="h-1.5 rounded-full bg-[#9FD3FF]/80"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/80"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/80"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/80"></span>
+                    <span class="h-1.5 rounded-full bg-[#9FD3FF]/60"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/60"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/60"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/60"></span>
+                    <span class="h-1.5 rounded-full bg-[#9FD3FF]/60"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/60"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/60"></span><span class="h-1.5 rounded-full bg-[#9FD3FF]/60"></span>
                   </div>
-                  <div class="flex items-center justify-between font-mono text-[7px] text-[#CFE6F7] uppercase tracking-wider">
-                    <span>UV LED LAMP · 365nm</span>
-                    <span>WereldKit</span>
+                  <div class="flex items-center justify-between font-mono text-[7px] text-[#CFE6F7]">
+                    <span>LAMPE UV LED · 365nm</span>
+                    <span class="px-1 rounded bg-black/60 text-[6px]">CÂBLE</span>
                   </div>
                 </div>
+
               </div>
 
               <!-- Face avant (photo malette finalisée face.jpg) -->
               <div class="kit3d-face kit3d-front kraft-tex">
-                <img src="malette finalisée face.jpg" alt="WereldKit façade" class="w-full h-full object-cover" onerror="handleImgFallback(this, 'boxFace')">
+                <img id="kit3d-front-img" src="malette%20finalis%C3%A9e%20face.jpg" alt="WereldKit façade" class="w-full h-full object-cover" onerror="handleImgFallback(this, 'boxFace')">
                 <div class="hidden w-full h-full p-4 flex flex-col justify-between">
                   <div class="flex justify-between items-start">
                     <span class="bg-paper text-ink font-mono text-[10px] font-bold px-2 py-1 -rotate-3">WERELD LAB</span>
@@ -596,22 +633,35 @@
               <div class="kit3d-face kit3d-right kraft-tex"></div>
               <div class="kit3d-face kit3d-bottom kraft-inner"></div>
 
-              <!-- Couvercle articulé + poignée kraft -->
+              <!-- Couvercle articulé cliquable + poignée kraft -->
               <div class="kit3d-lid-hinge">
-                <div id="kit3d-lid-pivot" class="kit3d-lid-pivot">
+                <div id="kit3d-lid-pivot" class="kit3d-lid-pivot" onclick="event.stopPropagation(); toggleKit3DLid();" title="Cliquer pour ouvrir / fermer">
                   <div class="kit3d-lid-top kraft-tex">
-                    <span class="font-mono text-[8px] uppercase tracking-widest text-ink/55">WereldKit · Open</span>
+                    <span class="font-mono text-[8px] uppercase tracking-widest text-ink/70 bg-white/40 px-2 py-0.5 rounded">Cliquer · Open</span>
                   </div>
                   <div class="kit3d-handle"></div>
                 </div>
               </div>
             </div>
 
-            <!-- Indicateur discret en bas de scène -->
-            <div class="absolute bottom-3 inset-x-4 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-paper/65 pointer-events-none">
-              <span data-i18n="kit3d_hint">🖱️ Cliquer-glisser : Ouest–Est &amp; Nord–Sud</span>
-              <span id="kit3d-status">Couvercle : ouverture auto</span>
+            <!-- Indicateurs en bas de scène -->
+            <div class="absolute bottom-3 inset-x-4 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-paper/70 pointer-events-none">
+              <span data-i18n="kit3d_hint">🖱️ Glisser le fond : pivoter 360° · Cliquer/glisser un objet : le sortir</span>
+              <span id="kit3d-status">Mallette fermée · cliquez le couvercle pour ouvrir</span>
             </div>
+          </div>
+
+          <!-- Barre de manipulation des objets (Sortir / Ranger individuellement ou tout d'un coup) -->
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-[11px] uppercase tracking-wider text-kraft font-bold" data-i18n="kit3d_objs_lbl">Objets dans la mallette (cliquer pour sortir / ranger, puis glisser librement)</span>
+              <div class="flex gap-2 font-mono text-[10px]">
+                <button onclick="setAllKitObjectsOut(true)" class="px-2.5 py-1 rounded bg-white/10 border border-white/20 text-white hover:bg-white/20 transition" data-i18n="kit3d_all_out">Tout sortir</button>
+                <button onclick="setAllKitObjectsOut(false)" class="px-2.5 py-1 rounded bg-white/5 border border-white/15 text-paper/80 hover:text-white transition" data-i18n="kit3d_all_in">Tout ranger</button>
+              </div>
+            </div>
+            <div id="kit3d-object-bar" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+            <div id="kit3d-active-info" class="hidden rounded-xl bg-white/5 border border-white/15 p-3.5 text-xs text-paper/90 flex flex-wrap items-center justify-between gap-3"></div>
           </div>
         </div>
 
@@ -800,11 +850,16 @@
                   <div class="flex items-center justify-between gap-2">
                     <div>
                       <span class="font-mono text-[11px] uppercase tracking-wider font-bold text-white block" data-i18n="globe_lbl">Globe terrestre — Ponts d'échange</span>
-                      <span class="font-mono text-[10px] text-nightMuted" data-i18n="rot_dir">Glissez pour tourner · Ouest → Est</span>
+                      <span class="font-mono text-[10px] text-nightMuted" data-i18n="rot_dir">Glisser (O–E &amp; N–S) · Molette / +− pour zoomer</span>
                     </div>
-                    <button id="globe-toggle-btn" onclick="toggleGlobe()" class="text-[11px] font-mono bg-nightBar border border-nightBorder px-2.5 py-1 rounded text-nightText hover:border-[#8AB4D8] transition">
-                      Pause ⏸
-                    </button>
+                    <div class="flex items-center gap-1.5">
+                      <button onclick="zoomGlobe(-0.35)" class="text-[11px] font-mono bg-nightBar border border-nightBorder px-2 py-1 rounded text-nightText hover:border-[#8AB4D8] transition" title="Dézoomer">−</button>
+                      <button id="globe-zoom-lbl" onclick="resetGlobeView()" class="text-[10px] font-mono bg-nightBar border border-nightBorder px-2 py-1 rounded text-nightMuted hover:text-white transition" title="Réinitialiser vue">100%</button>
+                      <button onclick="zoomGlobe(0.35)" class="text-[11px] font-mono bg-nightBar border border-nightBorder px-2 py-1 rounded text-nightText hover:border-[#8AB4D8] transition" title="Zoomer">+</button>
+                      <button id="globe-toggle-btn" onclick="toggleGlobe()" class="text-[11px] font-mono bg-nightBar border border-nightBorder px-2.5 py-1 rounded text-nightText hover:border-[#8AB4D8] transition">
+                        Pause ⏸
+                      </button>
+                    </div>
                   </div>
 
                   <div id="globe-stage" class="globe-interactive relative mx-auto w-full max-w-[300px] aspect-square rounded-full overflow-hidden border-2 border-[#4F6D8A] bg-globeOcean shadow-[0_12px_32px_rgba(10,18,28,0.45)]">
@@ -829,6 +884,8 @@
                         <!-- Océan en camaïeu de bleu -->
                         <rect x="0" y="0" width="260" height="260" fill="url(#oceanGrad)"/>
 
+                        <!-- Caméra interactive (zoom + déplacement Nord-Sud) -->
+                        <g id="globe-camera">
                         <!-- Bande tournante (continents + trajets + villes ancrés ensemble) -->
                         <g id="earth-band" class="earth-band">
                           <!-- COPIE 1 (x = 0..280) -->
@@ -882,6 +939,8 @@
                             <!-- Routes & villes ancrées sur la Copie 2 -->
                             <g id="globe-routes-b"></g>
                           </g>
+                        </g>
+
                         </g>
 
                         <!-- Parallèles, équateur & méridiens discrets -->
@@ -1014,8 +1073,8 @@
       room2: { file: 'WhatsApp Image 2026-03-02 at 15.55.17 (2)_2.jpeg', altFiles: ['WhatsApp Image 2026-03-02 at 15.55.17 (2).jpeg'], label_fr: 'Reflecting Room — Thé, local & stickers', label_en: 'Reflecting Room — Tea, local & stickers' },
       room3: { file: 'WhatsApp Image 2026-03-02 at 15.55.17_2.jpeg', altFiles: ['WhatsApp Image 2026-03-02 at 15.55.17.jpeg'], label_fr: 'Reflecting Room — Flux Exit & Kit', label_en: 'Reflecting Room — Exit & Kit flow' },
       box:   { file: 'carboard dessin box_2.png', altFiles: ['carboard dessin box.png'], label_fr: 'Boîte kraft — Schéma BACK / OPEN', label_en: 'Kraft box — BACK / OPEN schematic' },
-      boxFace: { file: 'malette finalisée face.jpg', altFiles: ['malette finalisée face.jpeg', 'malette finalisee face.jpg'], label_fr: 'Mallette finalisée — Vue de face', label_en: 'Finalized suitcase — Front view' },
-      boxOpen: { file: 'malette remplie ouverte.jpg', altFiles: ['malette remplie ouverte.jpeg'], label_fr: 'Mallette remplie — Vue ouverte', label_en: 'Filled suitcase — Open view' },
+      boxFace: { file: 'malette finalisée face.jpg', altFiles: ['malette finalisée face.jpeg', 'malette finalisée face.png', 'malette finalisee face.jpg', 'malette finalisee face.jpeg', 'malette finalisee face.png'], label_fr: 'Mallette finalisée — Vue de face', label_en: 'Finalized suitcase — Front view' },
+      boxOpen: { file: 'malette remplie ouverte.jpg', altFiles: ['malette remplie ouverte.jpeg', 'malette remplie ouverte.png'], label_fr: 'Mallette remplie — Vue ouverte', label_en: 'Filled suitcase — Open view' },
       lb1:   { file: 'logboek_2.jpeg', altFiles: ['logboek_2.jpeg.jpg', 'logboek_2.jpeg.png', 'logboek.png'], label_fr: 'Logboek (1/4)', label_en: 'Logboek (1/4)' },
       lb2:   { file: 'logboek 2_2.jpeg', altFiles: ['logboek 2_2.jpeg.jpg', 'logboek 2_2.jpeg.png'], label_fr: 'Logboek 2 (2/4)', label_en: 'Logboek 2 (2/4)' },
       lb3:   { file: 'Logbeok 3_2.jpeg.jpg', altFiles: ['Logbeok 3_2.jpeg.png', 'Logbeok 3_2.jpeg', 'Logbeok 3.png'], label_fr: 'Logboek 3 (3/4)', label_en: 'Logboek 3 (3/4)' },
@@ -1024,15 +1083,38 @@
       sss2:  { file: 'SSS BD 2_2.jpeg', altFiles: ['SSS BD 2.jpeg'], label_fr: 'SSS BD 2 — Adoption & passeport', label_en: 'SSS BD 2 — Adoption & passport' },
       sss3:  { file: 'croquis SSS pt2_2.jpg', altFiles: ['croquis SSS pt2_2.png', 'croquis SSS pt2_2.jpeg'], label_fr: 'Croquis SSS pt2 — Thrift Corner', label_en: 'SSS Sketch pt2 — Thrift Corner' },
       sss4:  { file: 'Croquis SSS pt3_2.jpg', altFiles: ['Croquis SSS pt3_2.png', 'Croquis SSS pt3_2.jpeg', 'Croquis SSS pt3.png'], label_fr: 'Croquis SSS pt3 — Registration & Desk', label_en: 'SSS Sketch pt3 — Registration & Desk' },
-      sss5:  { file: 'croquis SSS_2.jpg', altFiles: ['croquis SSS_2.png', 'croquis SSS_2.jpeg'], label_fr: 'Croquis SSS — Focus passeport', label_en: 'SSS Sketch — Passport focus' }
+      sss5:  { file: 'croquis SSS_2.jpg', altFiles: ['croquis SSS_2.png', 'croquis SSS_2.jpeg'], label_fr: 'Croquis SSS — Focus passeport', label_en: 'SSS Sketch — Passport focus' },
+      // Nouvelles photos dédiées aux 4 objets du Passeport
+      objMug:   { file: 'mug i love nijmegen.png', altFiles: ['mug i love nijmegen.jpg', 'mug i love nijmegen.jpeg', 'croquis SSS_2.jpg'], bg: 'bg-white', label_fr: 'Mug « I ♥ Nijmegen »', label_en: '“I ♥ Nijmegen” Mug' },
+      objCloth: { file: 'nappe de repas familial.jpg', altFiles: ['nappe de repas familial.jpeg', 'nappe de repas familial.png', 'SSS BD 1_2.jpeg'], bg: 'bg-[#0B0D10]', label_fr: 'Nappe de repas familial', label_en: 'Family Meal Cloth' },
+      objLens:  { file: 'épreuve ratée lens.jpg', altFiles: ['épreuve ratée lens.jpeg', 'épreuve ratée lens.png', 'epreuve ratee lens.jpg', 'epreuve ratee lens.jpeg', 'Logbeok 3_2.jpeg.jpg'], bg: 'bg-[#0B0D10]', label_fr: 'Épreuve « ratée » LENS', label_en: 'LENS “Failed” Proof' },
+      objTram:  { file: 'plan de tram & ticket.jpg', altFiles: ['plan de tram & ticket.jpeg', 'plan de tram & ticket.png', 'plan de tram et ticket.jpg', 'croquis SSS pt2_2.jpg'], bg: 'bg-[#0B0D10]', label_fr: 'Plan de tram & ticket', label_en: 'Tram Map & Ticket' }
     };
 
-    function handleImgFallback(imgEl, key) {
+    function encodeFilePath(name) {
+      return name.split('/').map(seg => encodeURIComponent(seg)).join('/');
+    }
+
+    function buildCandidates(key) {
       const meta = catalogMeta[key];
-      const idx = parseInt(imgEl.dataset.fallbackIdx || '0', 10);
-      if (meta && meta.altFiles && idx < meta.altFiles.length) {
+      if (!meta) return [];
+      const raw = [meta.file, ...(meta.altFiles || [])];
+      const out = [];
+      const addUnique = (u) => { if (u && !out.includes(u)) out.push(u); };
+      raw.forEach(name => {
+        // Essaie NFC encodé, puis NFD encodé (indispensable pour les accents & caractères spéciaux sur GitHub Pages)
+        addUnique(encodeFilePath(name.normalize('NFC')));
+        addUnique(encodeFilePath(name.normalize('NFD')));
+      });
+      return out;
+    }
+
+    function handleImgFallback(imgEl, key) {
+      const candidates = buildCandidates(key);
+      const idx = parseInt(imgEl.dataset.fallbackIdx || '1', 10);
+      if (idx < candidates.length) {
         imgEl.dataset.fallbackIdx = String(idx + 1);
-        imgEl.src = meta.altFiles[idx];
+        imgEl.src = candidates[idx];
       } else {
         imgEl.classList.add('hidden');
         if (imgEl.nextElementSibling) imgEl.nextElementSibling.classList.remove('hidden');
@@ -1045,7 +1127,7 @@
       return `
         <figure class="space-y-2">
           <div class="relative aspect-[4/3] w-full rounded-lg overflow-hidden border border-hairline flex items-center justify-center ${isSticker ? 'bg-[#0B0D10]' : 'bg-paper'}">
-            <img src="${meta.file}" alt="${lbl}" class="w-full h-full object-contain" onerror="handleImgFallback(this, '${key}')">
+            <img src="${encodeFilePath(meta.file)}" alt="${lbl}" class="w-full h-full object-contain" onerror="handleImgFallback(this, '${key}')">
             <div class="hidden text-center p-3 space-y-1">
               <p class="font-mono text-[10px] font-bold ${isSticker ? 'text-white' : 'text-ink'}">${lbl}</p>
               <p class="font-mono text-[9px] ${isSticker ? 'text-white/70' : 'text-muted'} break-all">${meta.file}</p>
@@ -1141,7 +1223,7 @@
         code: "MUG-NIJ-01",
         cat: "souvenir",
         exchanges: 3,
-        photoKey: "sss5",
+        photoKey: "objMug",
         photoFile: null, // Remplacer plus tard par un vrai nom de fichier image si besoin
         drawing: "mug",
         date: "22/06/2026",
@@ -1167,7 +1249,7 @@
         code: "MOL-AMB-12",
         cat: "rites",
         exchanges: 12,
-        photoKey: "sss1",
+        photoKey: "objCloth",
         photoFile: null,
         drawing: "cloth",
         date: "14/03/2026",
@@ -1191,7 +1273,7 @@
         code: "LEN-ERR-14",
         cat: "cultural",
         exchanges: 14,
-        photoKey: "lb3",
+        photoKey: "objLens",
         photoFile: null,
         drawing: "print",
         date: "22/01/2026",
@@ -1216,7 +1298,7 @@
         code: "DEC-TRM-06",
         cat: "decorative",
         exchanges: 6,
-        photoKey: "sss3",
+        photoKey: "objTram",
         photoFile: null,
         drawing: "ticket",
         date: "04/05/2026",
@@ -1311,7 +1393,7 @@
         box_final_kicker: "Prototype finalisé", box_final_h: "Réalisation finale de la boîte", box_final_sub: "De la façade illustrée à l'agencement intérieur",
         kit3d_kicker: "Exploration 3D interactive", kit3d_h: "Manipuler la mallette WereldKit",
         kit3d_sub: "La boîte s'ouvre et tourne d'elle-même comme une séquence vidéo — saisissez-la avec la souris ou le doigt pour la faire pivoter librement dans tous les sens (axes Ouest–Est et Nord–Sud).",
-        kit3d_lid_btn: "Ouvrir / Fermer", kit3d_reset: "Réinitialiser", kit3d_hint: "🖱️ Cliquer-glisser : Ouest–Est & Nord–Sud",
+        kit3d_lid_btn: "Ouvrir la mallette", kit3d_reset: "Réinitialiser", kit3d_hint: "🖱️ Glisser le fond : pivoter 360° · Cliquer/glisser un objet : le sortir", kit3d_objs_lbl: "Objets dans la mallette (cliquer pour sortir / ranger, puis glisser librement)", kit3d_all_out: "Tout sortir", kit3d_all_in: "Tout ranger",
         log_kicker: "Archive matérielle participative", log_h: "Les Logboek - Journal de bord",
         log_sub: "Aperçu de la construction des journaux de bord des mallettes WereldKit.",
         kit_iter_kicker: "Évolution de la pensée & retour terrain", kit_iter_h: "Erreurs, contraintes & réussites du WereldKit",
@@ -1333,7 +1415,7 @@
         arch_sub: "Explorez l'interface dédiée en mode ordinateur ou téléphone : les villes et trajets tournent en temps réel avec les continents, et le passeport s'ouvre en double page comme un carnet de voyage.",
         frame_desktop: "💻 Ordinateur", frame_mobile: "📱 Téléphone",
         mini_site_sub: "WereldLab Nijmegen · Base vivante des échanges",
-        globe_lbl: "Globe terrestre — Ponts d'échange", rot_dir: "Glissez pour tourner · Ouest → Est",
+        globe_lbl: "Globe terrestre — Ponts d'échange", rot_dir: "Glisser (O–E &amp; N–S) · Molette / +− pour zoomer",
         leg_origin: "Point initial", leg_arc: "Traits-ponts", leg_latest: "Dernier échange",
         pp_t0: "Fermé", pp_t1: "Double page 1 · Identité", pp_t2: "Double page 2 · Récits",
         anon_lbl: "Anonymat",
@@ -1384,7 +1466,7 @@
         box_final_kicker: "Finalized prototype", box_final_h: "Final box realization", box_final_sub: "From the illustrated front cover to the interior layout",
         kit3d_kicker: "Interactive 3D showcase", kit3d_h: "Explore the WereldKit suitcase in 3D",
         kit3d_sub: "The box opens and rotates automatically like a video loop — grab it with your mouse or finger to spin it freely in all directions (West–East & North–South axes).",
-        kit3d_lid_btn: "Open / Close", kit3d_reset: "Reset view", kit3d_hint: "🖱️ Drag to rotate: West–East & North–South",
+        kit3d_lid_btn: "Open suitcase", kit3d_reset: "Reset view", kit3d_hint: "🖱️ Drag background: spin 360° · Click/drag an item: pull it out", kit3d_objs_lbl: "Items inside the suitcase (click to pull out / put back, then drag freely)", kit3d_all_out: "Pull all out", kit3d_all_in: "Put all back",
         log_kicker: "Participatory material archive", log_h: "Les Logboek - Field Journal",
         log_sub: "Overview of how the WereldKit suitcase logbooks are designed and built.",
         kit_iter_kicker: "Evolution of thought & field notes", kit_iter_h: "Mistakes, constraints & wins in WereldKit",
@@ -1406,7 +1488,7 @@
         arch_sub: "Explore the dedicated site in desktop or phone view: cities and bridge arcs rotate live with the continents, and the passport opens into double-page spreads.",
         frame_desktop: "💻 Desktop", frame_mobile: "📱 Phone",
         mini_site_sub: "WereldLab Nijmegen · Living exchange archive",
-        globe_lbl: "Earth Globe — Exchange Bridges", rot_dir: "Drag to spin · West → East",
+        globe_lbl: "Earth Globe — Exchange Bridges", rot_dir: "Drag (W–E &amp; N–S) · Scroll / +− to zoom",
         leg_origin: "Origin pin", leg_arc: "Bridge arcs", leg_latest: "Latest stop",
         pp_t0: "Closed", pp_t1: "Spread 1 · Identity", pp_t2: "Spread 2 · Stories",
         anon_lbl: "Anonymous",
@@ -1451,6 +1533,7 @@
         if (i18n[lang][key]) el.innerHTML = i18n[lang][key];
       });
       renderAllVisuals();
+      if (typeof updateKit3DObjectsVisuals === "function") updateKit3DObjectsVisuals();
     }
 
     function navigate(view) {
@@ -1618,12 +1701,16 @@
     }
 
     // =====================================================================
-    // GLOBE INTERACTIF (Souris + Tactile + Inertie + Rotation Ouest -> Est)
+    // GLOBE INTERACTIF (Ouest-Est + Nord-Sud + Zoom molette/boutons + Inertie)
     // =====================================================================
     let globeOffset = -55; // Centre l'Europe / Nimègue au démarrage
+    let globeOffsetY = 0;  // Déplacement vertical Nord-Sud
+    let globeZoom = 1;     // Niveau de zoom (1x à 3.2x)
     let isDraggingGlobe = false;
     let lastPointerX = 0;
-    let globeVelocity = 0;
+    let lastPointerY = 0;
+    let globeVelocityX = 0;
+    let globeVelocityY = 0;
     let lastFrameTime = null;
 
     function wrapGlobeOffset(val) {
@@ -1632,11 +1719,69 @@
       return v;
     }
 
+    function clampGlobeY(val) {
+      const maxPan = 75 + (globeZoom - 1) * 55;
+      return Math.max(-maxPan, Math.min(maxPan, val));
+    }
+
     function updateGlobeTransform() {
       const band = document.getElementById('earth-band');
       if (band) {
         band.setAttribute('transform', `translate(${globeOffset.toFixed(2)}, 0)`);
       }
+      const cam = document.getElementById('globe-camera');
+      if (cam) {
+        cam.setAttribute(
+          'transform',
+          `translate(130, 130) scale(${globeZoom.toFixed(3)}) translate(-130, -130) translate(0, ${globeOffsetY.toFixed(2)})`
+        );
+      }
+      const zoomLbl = document.getElementById('globe-zoom-lbl');
+      if (zoomLbl) zoomLbl.textContent = `${Math.round(globeZoom * 100)}%`;
+    }
+
+    function renderGlobeRoutes() {
+      const p = passports.find(x => x.code === currentArchiveCode) || passports[0];
+      // Affine les points et les noms au zoom pour séparer proprement les villes proches
+      const invScale = 1 / Math.pow(globeZoom, 0.72);
+      const rOrigin = (4.0 * invScale).toFixed(2);
+      const rLatest = (4.8 * invScale).toFixed(2);
+      const fontSize = (8.0 * invScale).toFixed(2);
+      const strokeW = (2.2 * invScale).toFixed(2);
+      const textStroke = (2.0 * invScale).toFixed(2);
+
+      const routeMarkup = `
+        <path d="${p.arc}" fill="none" stroke="#F2C96B" stroke-width="${strokeW}" stroke-dasharray="${(3.5 * invScale).toFixed(2)} ${(2.5 * invScale).toFixed(2)}" stroke-linecap="round"/>
+        ${p.nodes.map(n => {
+          const fill = n.type === 'origin' ? '#E66A5E' : (n.type === 'latest' ? '#52C79B' : '#FFFFFF');
+          const dx = (n.dx ?? 6) * invScale;
+          const dy = (n.dy ?? 3) * invScale;
+          return `
+            <circle cx="${n.x}" cy="${n.y}" r="${n.type === 'latest' ? rLatest : rOrigin}" fill="${fill}" stroke="#13283F" stroke-width="${(1.2 * invScale).toFixed(2)}"/>
+            <text x="${(n.x + dx).toFixed(2)}" y="${(n.y + dy).toFixed(2)}" font-size="${fontSize}" font-family="monospace" font-weight="bold" fill="#FFFFFF" stroke="#13283F" stroke-width="${textStroke}" paint-order="stroke">${n.label}</text>
+          `;
+        }).join('')}
+      `;
+      const routesA = document.getElementById('globe-routes-a');
+      const routesB = document.getElementById('globe-routes-b');
+      if (routesA) routesA.innerHTML = routeMarkup;
+      if (routesB) routesB.innerHTML = routeMarkup;
+    }
+
+    function zoomGlobe(delta) {
+      globeZoom = Math.max(1, Math.min(3.2, globeZoom + delta));
+      globeOffsetY = clampGlobeY(globeOffsetY);
+      updateGlobeTransform();
+      renderGlobeRoutes();
+    }
+
+    function resetGlobeView() {
+      globeZoom = 1;
+      globeOffsetY = 0;
+      globeVelocityX = 0;
+      globeVelocityY = 0;
+      updateGlobeTransform();
+      renderGlobeRoutes();
     }
 
     function animateGlobe(timestamp) {
@@ -1645,14 +1790,16 @@
       lastFrameTime = timestamp;
 
       if (!isDraggingGlobe) {
-        if (Math.abs(globeVelocity) > 0.04) {
-          globeOffset = wrapGlobeOffset(globeOffset + globeVelocity);
-          globeVelocity *= 0.93;
+        if (Math.abs(globeVelocityX) > 0.04 || Math.abs(globeVelocityY) > 0.04) {
+          globeOffset = wrapGlobeOffset(globeOffset + globeVelocityX);
+          globeOffsetY = clampGlobeY(globeOffsetY + globeVelocityY);
+          globeVelocityX *= 0.92;
+          globeVelocityY *= 0.90;
         } else {
-          globeVelocity = 0;
+          globeVelocityX = 0;
+          globeVelocityY = 0;
           if (!globePaused) {
-            // 280px en ~32s = 8.75 px/sec vers la droite (Ouest -> Est)
-            globeOffset = wrapGlobeOffset(globeOffset + 8.75 * dt);
+            globeOffset = wrapGlobeOffset(globeOffset + (8.75 / Math.sqrt(globeZoom)) * dt);
           }
         }
       }
@@ -1668,7 +1815,9 @@
       stage.addEventListener('pointerdown', (e) => {
         isDraggingGlobe = true;
         lastPointerX = e.clientX;
-        globeVelocity = 0;
+        lastPointerY = e.clientY;
+        globeVelocityX = 0;
+        globeVelocityY = 0;
         stage.classList.add('dragging');
         if (stage.setPointerCapture) {
           try { stage.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1677,10 +1826,14 @@
 
       window.addEventListener('pointermove', (e) => {
         if (!isDraggingGlobe) return;
-        const dx = e.clientX - lastPointerX;
+        const dx = (e.clientX - lastPointerX) / globeZoom;
+        const dy = (e.clientY - lastPointerY) / globeZoom;
         lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
         globeOffset = wrapGlobeOffset(globeOffset + dx * 0.95);
-        globeVelocity = dx * 0.95;
+        globeOffsetY = clampGlobeY(globeOffsetY + dy * 0.95);
+        globeVelocityX = dx * 0.8;
+        globeVelocityY = dy * 0.65;
         updateGlobeTransform();
       });
 
@@ -1692,6 +1845,17 @@
 
       window.addEventListener('pointerup', stopDrag);
       window.addEventListener('pointercancel', stopDrag);
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.25 : -0.25;
+        zoomGlobe(delta);
+      }, { passive: false });
+
+      stage.addEventListener('dblclick', () => {
+        if (globeZoom < 1.8) zoomGlobe(1.0);
+        else resetGlobeView();
+      });
 
       updateGlobeTransform();
       requestAnimationFrame(animateGlobe);
@@ -1765,8 +1929,8 @@
                 </div>
 
                 <div class="my-4 space-y-3">
-                  <div class="aspect-[4/3] w-full rounded-lg overflow-hidden border border-ink/25 bg-white flex items-center justify-center shadow-inner">
-                    <img src="${photoSrc}" alt="${title}" class="w-full h-full object-cover" onerror="handleImgFallback(this, '${p.photoKey}')">
+                  <div class="aspect-[4/3] w-full rounded-lg overflow-hidden border border-ink/25 ${catalogMeta[p.photoKey]?.bg || 'bg-white'} flex items-center justify-center shadow-inner p-1.5">
+                    <img src="${encodeFilePath(photoSrc)}" alt="${title}" class="w-full h-full object-contain" onerror="handleImgFallback(this, '${p.photoKey}')">
                     <span class="hidden font-mono text-[9px] text-muted px-2 text-center break-all">${photoSrc}</span>
                   </div>
                   <div class="flex items-center justify-between bg-white border border-hairline rounded-lg px-3 py-2">
@@ -1891,23 +2055,7 @@
         `;
       }
 
-      // Mise à jour des ponts d'échange ANCRÉS SUR LES DEUX COPIES DU GLOBE EN ROTATION
-      const routeMarkup = `
-        <path d="${p.arc}" fill="none" stroke="#F2C96B" stroke-width="2.2" stroke-dasharray="3.5 2.5" stroke-linecap="round"/>
-        ${p.nodes.map(n => {
-          const fill = n.type === 'origin' ? '#E66A5E' : (n.type === 'latest' ? '#52C79B' : '#FFFFFF');
-          const dx = n.dx ?? 6;
-          const dy = n.dy ?? 3;
-          return `
-            <circle cx="${n.x}" cy="${n.y}" r="${n.type === 'latest' ? 4.8 : 4}" fill="${fill}" stroke="#13283F" stroke-width="1.3"/>
-            <text x="${n.x + dx}" y="${n.y + dy}" font-size="8" font-family="monospace" font-weight="bold" fill="#FFFFFF" stroke="#13283F" stroke-width="2.2" paint-order="stroke">${n.label}</text>
-          `;
-        }).join('')}
-      `;
-      const routesA = document.getElementById('globe-routes-a');
-      const routesB = document.getElementById('globe-routes-b');
-      if (routesA) routesA.innerHTML = routeMarkup;
-      if (routesB) routesB.innerHTML = routeMarkup;
+      renderGlobeRoutes();
     }
 
     function renderAllVisuals() {
@@ -1969,10 +2117,53 @@
     }
 
         // =====================================================================
-    // MALLETTE 3D INTERACTIVE (Axes Ouest-Est + Nord-Sud + Ouverture Auto)
+    // MALLETTE 3D INTERACTIVE (Ouverture manuelle + 360° + Objets extractibles & déplaçables)
     // =====================================================================
-    let kitRotX = -18;
-    let kitRotY = -24;
+    const kit3dObjects = {
+      lamp: {
+        id: 'lamp',
+        name_fr: 'Lampe UV LED 365nm',
+        name_en: '365nm UV LED Lamp',
+        tag_fr: 'À rapporter',
+        tag_en: 'Return',
+        desc_fr: 'Lampe UV (24 × 13 × 2 cm) avec câble et interrupteur pour exposer les cyanotypes même sans soleil.',
+        desc_en: 'UV lamp (24 × 13 × 2 cm) with cord and switch to expose cyanotypes even indoors.',
+        out: false, dx: 0, dy: 0, defaultOut: { x: 0, y: -115, z: 95 }
+      },
+      paper: {
+        id: 'paper',
+        name_fr: 'Papier cyanotype',
+        name_en: 'Cyanotype Paper',
+        tag_fr: 'À garder',
+        tag_en: 'Keep',
+        desc_fr: 'Pochette opaque contenant les feuilles pré-sensibilisées prêtes à l’emploi.',
+        desc_en: 'Light-safe sleeve holding pre-coated cyanotype sheets ready to expose.',
+        out: false, dx: 0, dy: 0, defaultOut: { x: -135, y: -70, z: 85 }
+      },
+      logbook: {
+        id: 'logbook',
+        name_fr: 'Logboek collectif',
+        name_en: 'Collective Logboek',
+        tag_fr: 'À rapporter',
+        tag_en: 'Return',
+        desc_fr: 'Journal de bord en carton et toile de jute pour coller ses essais et laisser des conseils aux suivants.',
+        desc_en: 'Kraft and burlap field journal to glue trials and leave tips for the next borrower.',
+        out: false, dx: 0, dy: 0, defaultOut: { x: 135, y: -85, z: 85 }
+      },
+      stencils: {
+        id: 'stencils',
+        name_fr: 'Verre & Pochoirs',
+        name_en: 'Glass & Stencils',
+        tag_fr: 'À rapporter',
+        tag_en: 'Return',
+        desc_fr: 'Plaque de verre pour aplatir les végétaux et silhouettes « Crowd » inspirées de LENS 2026.',
+        desc_en: 'Glass plate to flatten plants plus “Crowd” stencils inspired by LENS 2026.',
+        out: false, dx: 0, dy: 0, defaultOut: { x: 120, y: 15, z: 95 }
+      }
+    };
+
+    let kitRotX = -22;
+    let kitRotY = -20;
     let kitVelX = 0;
     let kitVelY = 0;
     let isDraggingKit = false;
@@ -1980,9 +2171,101 @@
     let kitLastY = 0;
     let kitAutoMode = true;
     let kitLidOpen = false;
-    let kitLidManualOverride = false;
     let kitLastTime = null;
-    let kitCycleTimer = 0;
+    let activeKitObjId = null;
+
+    let draggingObjId = null;
+    let objDragStartX = 0;
+    let objDragStartY = 0;
+    let objMoved = false;
+
+    function updateKit3DObjectsVisuals() {
+      Object.values(kit3dObjects).forEach(obj => {
+        const el = document.getElementById(`kit-obj-${obj.id}`);
+        if (!el) return;
+        if (obj.out) {
+          const tx = obj.defaultOut.x + obj.dx;
+          const ty = obj.defaultOut.y + obj.dy;
+          const tz = obj.defaultOut.z;
+          el.style.transform = `translate3d(${tx}px, ${ty}px, ${tz}px) rotateX(12deg)`;
+          el.style.boxShadow = '0 18px 30px rgba(0,0,0,0.45)';
+        } else {
+          el.style.transform = 'translate3d(0px, 0px, 4px)';
+          el.style.boxShadow = '';
+        }
+      });
+
+      const bar = document.getElementById('kit3d-object-bar');
+      if (bar) {
+        bar.innerHTML = Object.values(kit3dObjects).map(obj => `
+          <button onclick="toggleKitObject('${obj.id}')" class="text-left p-2.5 rounded-xl border font-mono text-[11px] transition ${
+            obj.out
+              ? 'bg-kraft text-ink border-kraft font-bold shadow-md'
+              : 'bg-white/5 border-white/15 text-paper/85 hover:bg-white/10'
+          }">
+            <div class="flex items-center justify-between gap-1">
+              <span>${currentLang === 'fr' ? obj.name_fr : obj.name_en}</span>
+              <span class="text-[9px] opacity-80">${obj.out ? (currentLang === 'fr' ? 'Sorti ↗' : 'Out ↗') : (currentLang === 'fr' ? 'Dedans' : 'Inside')}</span>
+            </div>
+          </button>
+        `).join('');
+      }
+
+      const info = document.getElementById('kit3d-active-info');
+      if (info) {
+        if (activeKitObjId && kit3dObjects[activeKitObjId]) {
+          const o = kit3dObjects[activeKitObjId];
+          info.classList.remove('hidden');
+          info.innerHTML = `
+            <div class="space-y-0.5">
+              <p class="font-mono text-[11px] font-bold text-kraft">${currentLang === 'fr' ? o.name_fr : o.name_en} · <span class="text-white/75">${currentLang === 'fr' ? o.tag_fr : o.tag_en}</span></p>
+              <p class="text-xs text-paper/85">${currentLang === 'fr' ? o.desc_fr : o.desc_en}</p>
+            </div>
+            <button onclick="toggleKitObject('${o.id}')" class="px-2.5 py-1 rounded bg-white/10 border border-white/20 font-mono text-[10px] text-white hover:bg-white/20 shrink-0">
+              ${o.out ? (currentLang === 'fr' ? 'Remettre dans la boîte' : 'Put back in box') : (currentLang === 'fr' ? 'Sortir de la boîte' : 'Pull out of box')}
+            </button>
+          `;
+        } else {
+          info.classList.add('hidden');
+        }
+      }
+    }
+
+    function toggleKitObject(id) {
+      const obj = kit3dObjects[id];
+      if (!obj) return;
+      if (!kitLidOpen) {
+        kitLidOpen = true;
+        kitAutoMode = false;
+        kitRotX = -32;
+        kitRotY = -10;
+        const autoBtn = document.getElementById('kit3d-auto-btn');
+        if (autoBtn) autoBtn.textContent = 'Rotation: OFF ▶';
+      }
+      obj.out = !obj.out;
+      if (!obj.out) { obj.dx = 0; obj.dy = 0; }
+      activeKitObjId = id;
+      updateKit3DTransform();
+      updateKit3DObjectsVisuals();
+    }
+
+    function setAllKitObjectsOut(shouldBeOut) {
+      if (shouldBeOut && !kitLidOpen) {
+        kitLidOpen = true;
+        kitAutoMode = false;
+        kitRotX = -34;
+        kitRotY = -8;
+        const autoBtn = document.getElementById('kit3d-auto-btn');
+        if (autoBtn) autoBtn.textContent = 'Rotation: OFF ▶';
+      }
+      Object.values(kit3dObjects).forEach(o => {
+        o.out = shouldBeOut;
+        if (!shouldBeOut) { o.dx = 0; o.dy = 0; }
+      });
+      activeKitObjId = shouldBeOut ? 'lamp' : null;
+      updateKit3DTransform();
+      updateKit3DObjectsVisuals();
+    }
 
     function updateKit3DTransform() {
       const pivot = document.getElementById('kit3d-pivot');
@@ -1991,14 +2274,25 @@
       }
       const lid = document.getElementById('kit3d-lid-pivot');
       if (lid) {
-        lid.style.transform = kitLidOpen ? 'rotateX(118deg)' : 'rotateX(0deg)';
+        lid.style.transform = kitLidOpen ? 'rotateX(122deg)' : 'rotateX(0deg)';
+      }
+      const lidBtn = document.getElementById('kit3d-lid-btn');
+      if (lidBtn) {
+        lidBtn.textContent = kitLidOpen
+          ? (currentLang === 'fr' ? 'Fermer la mallette' : 'Close suitcase')
+          : (currentLang === 'fr' ? 'Ouvrir la mallette' : 'Open suitcase');
       }
       const status = document.getElementById('kit3d-status');
       if (status) {
+        const outCount = Object.values(kit3dObjects).filter(o => o.out).length;
         if (currentLang === 'fr') {
-          status.textContent = kitLidOpen ? 'Couvercle : ouvert' : 'Couvercle : fermé';
+          status.textContent = kitLidOpen
+            ? `Mallette ouverte · ${outCount}/4 objet(s) sorti(s)`
+            : 'Mallette fermée · cliquez le couvercle pour ouvrir';
         } else {
-          status.textContent = kitLidOpen ? 'Lid: open' : 'Lid: closed';
+          status.textContent = kitLidOpen
+            ? `Suitcase open · ${outCount}/4 item(s) out`
+            : 'Suitcase closed · click lid to open';
         }
       }
     }
@@ -2008,7 +2302,7 @@
       const dt = Math.min((ts - kitLastTime) / 1000, 0.1);
       kitLastTime = ts;
 
-      if (!isDraggingKit) {
+      if (!isDraggingKit && !draggingObjId) {
         if (Math.abs(kitVelX) > 0.03 || Math.abs(kitVelY) > 0.03) {
           kitRotY += kitVelY;
           kitRotX += kitVelX;
@@ -2018,13 +2312,7 @@
           kitVelX = 0;
           kitVelY = 0;
           if (kitAutoMode) {
-            // Rotation douce sur l'axe Ouest-Est + léger balancement Nord-Sud
-            kitRotY += 16 * dt;
-            kitCycleTimer += dt;
-            if (!kitLidManualOverride && kitCycleTimer >= 3.6) {
-              kitCycleTimer = 0;
-              kitLidOpen = !kitLidOpen;
-            }
+            kitRotY += 14 * dt;
           }
         }
       }
@@ -2037,7 +2325,23 @@
       const stage = document.getElementById('kit3d-stage');
       if (!stage) return;
 
+      Object.keys(kit3dObjects).forEach(id => {
+        const el = document.getElementById(`kit-obj-${id}`);
+        if (!el) return;
+        el.addEventListener('pointerdown', (e) => {
+          if (!kitLidOpen) return;
+          e.stopPropagation();
+          draggingObjId = id;
+          objDragStartX = e.clientX;
+          objDragStartY = e.clientY;
+          objMoved = false;
+          activeKitObjId = id;
+          if (kit3dObjects[id].out) el.classList.add('dragging-obj');
+        });
+      });
+
       stage.addEventListener('pointerdown', (e) => {
+        if (draggingObjId) return;
         isDraggingKit = true;
         kitLastX = e.clientX;
         kitLastY = e.clientY;
@@ -2050,12 +2354,31 @@
       });
 
       window.addEventListener('pointermove', (e) => {
+        if (draggingObjId) {
+          const dx = e.clientX - objDragStartX;
+          const dy = e.clientY - objDragStartY;
+          if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+            objMoved = true;
+            const obj = kit3dObjects[draggingObjId];
+            if (!obj.out) {
+              obj.out = true;
+              const el = document.getElementById(`kit-obj-${draggingObjId}`);
+              if (el) el.classList.add('dragging-obj');
+            }
+            obj.dx += dx;
+            obj.dy += dy;
+            objDragStartX = e.clientX;
+            objDragStartY = e.clientY;
+            updateKit3DObjectsVisuals();
+          }
+          return;
+        }
+
         if (!isDraggingKit) return;
         const dx = e.clientX - kitLastX;
         const dy = e.clientY - kitLastY;
         kitLastX = e.clientX;
         kitLastY = e.clientY;
-        // Axe Ouest-Est (Y) et Axe Nord-Sud (X)
         kitRotY += dx * 0.65;
         kitRotX -= dy * 0.65;
         kitVelY = dx * 0.45;
@@ -2063,41 +2386,67 @@
         updateKit3DTransform();
       });
 
-      const stopKitDrag = () => {
-        if (!isDraggingKit) return;
-        isDraggingKit = false;
-        stage.classList.remove('dragging');
+      const stopAllKitDrags = () => {
+        if (draggingObjId) {
+          const id = draggingObjId;
+          const el = document.getElementById(`kit-obj-${id}`);
+          if (el) el.classList.remove('dragging-obj');
+          draggingObjId = null;
+          if (!objMoved) {
+            toggleKitObject(id);
+          } else {
+            updateKit3DObjectsVisuals();
+          }
+        }
+        if (isDraggingKit) {
+          isDraggingKit = false;
+          stage.classList.remove('dragging');
+        }
       };
 
-      window.addEventListener('pointerup', stopKitDrag);
-      window.addEventListener('pointercancel', stopKitDrag);
+      window.addEventListener('pointerup', stopAllKitDrags);
+      window.addEventListener('pointercancel', stopAllKitDrags);
 
       updateKit3DTransform();
+      updateKit3DObjectsVisuals();
       requestAnimationFrame(animateKit3D);
     }
 
     function toggleKit3DLid() {
-      kitLidManualOverride = true;
       kitLidOpen = !kitLidOpen;
+      if (kitLidOpen) {
+        kitAutoMode = false;
+        kitRotX = -32;
+        kitRotY = -12;
+        const autoBtn = document.getElementById('kit3d-auto-btn');
+        if (autoBtn) autoBtn.textContent = 'Rotation: OFF ▶';
+      } else {
+        Object.values(kit3dObjects).forEach(o => { o.out = false; o.dx = 0; o.dy = 0; });
+        activeKitObjId = null;
+      }
       updateKit3DTransform();
+      updateKit3DObjectsVisuals();
     }
 
     function toggleKit3DAuto() {
       kitAutoMode = !kitAutoMode;
-      if (kitAutoMode) kitLidManualOverride = false;
       const btn = document.getElementById('kit3d-auto-btn');
-      if (btn) btn.textContent = kitAutoMode ? 'Auto: ON ⏸' : 'Auto: OFF ▶';
+      if (btn) btn.textContent = kitAutoMode ? 'Rotation: ON ⏸' : 'Rotation: OFF ▶';
     }
 
     function resetKit3D() {
-      kitRotX = -18;
-      kitRotY = -24;
+      kitRotX = -22;
+      kitRotY = -20;
       kitVelX = 0;
       kitVelY = 0;
-      kitLidManualOverride = false;
       kitLidOpen = false;
-      kitCycleTimer = 0;
+      kitAutoMode = true;
+      activeKitObjId = null;
+      Object.values(kit3dObjects).forEach(o => { o.out = false; o.dx = 0; o.dy = 0; });
+      const btn = document.getElementById('kit3d-auto-btn');
+      if (btn) btn.textContent = 'Rotation: ON ⏸';
       updateKit3DTransform();
+      updateKit3DObjectsVisuals();
     }
 
     window.addEventListener('DOMContentLoaded', () => { renderAllVisuals(); initInteractiveGlobe(); initKit3D(); });
